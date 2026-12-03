@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>颠倒高校</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; background:#060409; font-family:"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Microsoft YaHei",sans-serif; }
+  body { display:flex; justify-content:center; }
+  #app { position:relative; width:100%; max-width:480px; height:100dvh; overflow:hidden; background:#000;
+         box-shadow:0 0 60px rgba(0,0,0,.9); }
+  @media (min-width:520px){ #app{ border-left:1px solid #2a2438; border-right:1px solid #2a2438; } }
+
+  /* ---------- stage ---------- */
+  #stage { position:absolute; inset:0; background:#000; background-size:cover; background-position:center; transition:filter .8s; }
+  #stage.dawn { filter:brightness(1.55) sepia(.35) saturate(1.1); }
+  #stage.dim { filter:brightness(.55); }
+  #vignette { position:absolute; inset:0; pointer-events:none; z-index:3;
+              background:radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,.55) 100%); }
+  #flashBlack { position:absolute; inset:0; background:#000; z-index:25; opacity:0; pointer-events:none; transition:opacity .35s; }
+  #flashBlack.on { opacity:1; }
+
+  #portraitWrap { position:absolute; left:0; right:0; top:0; bottom:27%; display:flex; align-items:flex-end; justify-content:center; pointer-events:none; z-index:5; }
+  #portrait { max-height:100%; max-width:96%; object-fit:contain; filter:drop-shadow(0 8px 24px rgba(0,0,0,.6)) brightness(.92);
+              opacity:0; transform:translateY(14px); transition:opacity .28s, transform .28s; }
+  #portrait.on { opacity:1; transform:translateY(0); }
+
+  /* ---------- top bar ---------- */
+  #topbar { position:absolute; top:0; right:0; padding:calc(8px + env(safe-area-inset-top)) 10px 0 0; display:flex; gap:8px; z-index:30; }
+  .tbtn { width:38px; height:38px; border-radius:50%; border:1px solid rgba(255,255,255,.3); background:rgba(10,6,18,.6);
+          color:#e8e2f2; font-size:16px; display:flex; align-items:center; justify-content:center; cursor:pointer; backdrop-filter:blur(4px); }
+  .tbtn.off { opacity:.45; }
+  .tbtn.active { background:#7a1622; border-color:#c33; }
+
+  /* ---------- dialog ---------- */
+  #dialog { position:absolute; left:0; right:0; bottom:0; height:27%; min-height:158px; z-index:20;
+            background:linear-gradient(180deg,rgba(8,5,14,.85),rgba(8,5,14,.96));
+            border-top:1px solid rgba(255,255,255,.14); padding:26px 20px calc(14px + env(safe-area-inset-bottom)); cursor:pointer; }
+  #nameplate { position:absolute; top:-15px; left:16px; padding:4px 16px; border-radius:999px; font-size:15px; font-weight:700;
+               color:#fff; background:#555; box-shadow:0 2px 8px rgba(0,0,0,.5); letter-spacing:1px; }
+  #text { color:#efeaf6; font-size:18px; line-height:1.65; letter-spacing:.3px; word-break:break-all; }
+  #text.narr { color:#b9aed6; }
+  #nextHint { position:absolute; right:16px; bottom:calc(10px + env(safe-area-inset-bottom)); color:#c9a227; font-size:13px; animation:bob 1s infinite; }
+  @keyframes bob { 0%,100%{transform:translateY(0);} 50%{transform:translateY(4px);} }
+
+  /* ---------- choices ---------- */
+  #choices { position:absolute; inset:0; z-index:40; display:none; flex-direction:column; justify-content:center; align-items:stretch;
+             padding:0 34px; gap:14px; background:rgba(4,2,10,.55); }
+  #choices.on { display:flex; }
+  .choiceBtn { padding:16px 18px; font-size:17px; font-weight:600; color:#f2ecff; background:rgba(18,12,32,.94);
+               border:1.5px solid rgba(201,162,39,.6); border-radius:14px; cursor:pointer; text-align:center; line-height:1.4;
+               box-shadow:0 4px 18px rgba(0,0,0,.6); }
+  .choiceBtn:active { background:#7a1622; transform:scale(.98); }
+
+  /* ---------- overlays ---------- */
+  .overlay { position:absolute; inset:0; z-index:50; display:none; flex-direction:column; align-items:center; justify-content:center;
+             background:linear-gradient(180deg,#0d0918 0%,#1c142e 55%,#070510 100%); padding:26px 22px; overflow-y:auto; }
+  .overlay.on { display:flex; }
+  #titleArt { width:min(680px,94vw); height:auto; border-radius:18px; box-shadow:0 10px 34px rgba(0,0,0,.6); margin-bottom:16px; display:block; filter:brightness(.85); }
+  #titleScreen h1 { color:#e8ddc0; font-size:38px; text-align:center; line-height:1.3; letter-spacing:8px;
+                    text-shadow:0 0 22px rgba(160,20,40,.75), 0 3px 0 #4a0d16; margin-bottom:8px; }
+  #titleScreen .sub { color:#9d94c4; font-size:13.5px; margin-bottom:30px; text-align:center; line-height:1.7; }
+  .bigBtn { width:78%; max-width:320px; padding:15px 0; margin:7px 0; font-size:18px; font-weight:700; letter-spacing:2px;
+            color:#fff; background:#7a1622; border:none; border-radius:999px; cursor:pointer; box-shadow:0 5px 18px rgba(0,0,0,.5); }
+  .bigBtn.ghost { background:rgba(255,255,255,.1); border:1.5px solid rgba(255,255,255,.35); }
+  .bigBtn:disabled { opacity:.35; }
+  .bigBtn:active { transform:scale(.97); }
+  #endingsInfo { color:#8d84b0; font-size:12.5px; margin-top:20px; text-align:center; line-height:1.8; }
+
+  /* ---------- endings gallery ---------- */
+  #galleryPanel { justify-content:flex-start; padding-top:calc(30px + env(safe-area-inset-top)); }
+  #galleryPanel h2, #savePanel h2, #chapterPanel h2, #menuPanel h2 { color:#e8ddc0; font-size:23px; letter-spacing:2px; margin-bottom:6px; }
+  .ptip { color:#9d94c4; font-size:13.5px; margin-bottom:18px; text-align:center; line-height:1.6; }
+  #galleryGrid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; width:100%; max-width:400px; }
+  .gcard { background:rgba(255,255,255,.06); border:1.5px solid rgba(255,255,255,.15); border-radius:14px; overflow:hidden; text-align:center; padding-bottom:10px; }
+  .gcard img { width:100%; height:110px; object-fit:cover; object-position:top; display:block; }
+  .gcard.locked img { filter:brightness(0) opacity(.55); }
+  .gcard .gn { color:#fff; font-size:15.5px; font-weight:700; margin-top:8px; }
+  .gcard .gs { font-size:11.5px; margin-top:3px; color:#9d94c4; padding:0 8px; line-height:1.5; }
+  .gcard.open { border-color:#c9a227; }
+  .gcard.open .gs { color:#c9a227; }
+
+  #endScreen h2 { color:#e8ddc0; font-size:26px; letter-spacing:2px; margin-bottom:14px; text-align:center; }
+  #endText { color:#efeaf6; font-size:16.5px; line-height:1.85; text-align:center; margin-bottom:26px; white-space:pre-line; }
+  #endImg { width:72%; max-width:300px; aspect-ratio:3/4; object-fit:cover; object-position:top; border-radius:14px;
+            margin-bottom:24px; display:none; box-shadow:0 10px 30px rgba(0,0,0,.6); }
+  #endImg.on { display:block; }
+
+  #backlogPanel { position:absolute; inset:0; z-index:60; display:none; background:rgba(8,5,16,.97); padding:calc(20px + env(safe-area-inset-top)) 20px 20px; overflow-y:auto; }
+  #backlogPanel.on { display:block; }
+  #backlogPanel h3 { color:#e8ddc0; margin-bottom:14px; letter-spacing:2px; }
+  .blItem { margin-bottom:13px; line-height:1.6; }
+  .blItem .bn { color:#c9a227; font-weight:700; font-size:13.5px; }
+  .blItem .bt { color:#e8e4f5; font-size:15px; }
+  .blItem.narr .bt { color:#a99fd0; }
+  #backlogClose { position:sticky; top:0; float:right; }
+
+  #savePanel, #chapterPanel, #menuPanel { justify-content:flex-start; padding-top:calc(30px + env(safe-area-inset-top)); }
+  #slotList, #chapterList, #menuList { display:flex; flex-direction:column; gap:11px; width:100%; max-width:400px; }
+  .slotRow { background:rgba(255,255,255,.06); border:1.5px solid rgba(255,255,255,.15); border-radius:14px;
+             padding:11px 14px; cursor:pointer; text-align:left; display:flex; gap:12px; align-items:center; width:100%; }
+  .slotRow:active { transform:scale(.98); }
+  .slotRow img.thumb { width:52px; height:70px; object-fit:cover; border-radius:8px; flex:none; background:#000; }
+  .slotRow .st { color:#e8ddc0; font-size:15.5px; font-weight:700; }
+  .slotRow .sm { color:#9d94c4; font-size:12.5px; margin-top:3px; }
+  .slotRow .sx { color:#efeaf6; font-size:13px; margin-top:4px; white-space:nowrap; overflow:hidden;
+                 text-overflow:ellipsis; opacity:.9; max-width:250px; }
+  .slotRow.empty { opacity:.55; }
+  .slotRow.disabled { opacity:.4; cursor:default; }
+
+  /* ---------- handbook ---------- */
+  #handbookPanel { position:absolute; inset:0; z-index:65; display:none; background:rgba(5,3,10,.82); padding:calc(18px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); }
+  #handbookPanel.on { display:flex; flex-direction:column; align-items:center; }
+  #hbPaper { background:linear-gradient(180deg,#ddd3b8,#cfc29f); color:#241c10; width:100%; max-width:420px; flex:1; overflow-y:auto;
+             border-radius:6px; padding:24px 22px 30px; box-shadow:0 14px 44px rgba(0,0,0,.8); }
+  #hbPaper h3 { text-align:center; font-size:21px; letter-spacing:6px; margin-bottom:6px; }
+  #hbPaper .hbSub { text-align:center; font-size:12.5px; color:#5c4d2c; margin-bottom:18px; line-height:1.7; }
+  #hbPaper .rule { font-size:14.5px; line-height:1.75; margin-bottom:13px; text-align:justify; }
+  #hbPaper .rule b { color:#7a1622; }
+  #hbPaper .hbSign { text-align:right; font-size:13.5px; color:#5c4d2c; margin-top:16px; letter-spacing:2px; }
+  #hbClose { margin-top:14px; width:78%; max-width:320px; padding:13px 0; font-size:16px; font-weight:700; letter-spacing:2px;
+             color:#fff; background:#7a1622; border:none; border-radius:999px; cursor:pointer; flex:none; }
+
+  #toast { position:absolute; left:50%; top:44%; transform:translate(-50%,-50%); z-index:70; background:rgba(10,6,18,.95);
+           color:#e8ddc0; font-size:16px; font-weight:600; padding:14px 22px; border-radius:12px; border:1px solid rgba(201,162,39,.5);
+           opacity:0; pointer-events:none; transition:opacity .25s; text-align:center; max-width:84%; line-height:1.5; }
+  #toast.on { opacity:1; }
+  #chapCard { position:absolute; left:0; right:0; top:34%; z-index:45; text-align:center; pointer-events:none; opacity:0; transition:opacity .5s; }
+  #chapCard.on { opacity:1; }
+  #chapCard .cn { color:#e8ddc0; font-size:27px; font-weight:700; letter-spacing:5px; text-shadow:0 0 18px rgba(0,0,0,.9), 0 2px 0 #000; }
+  #chapCard .cs { color:#9d94c4; font-size:13px; letter-spacing:3px; margin-top:8px; text-shadow:0 1px 4px #000; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"></div>
+  <div id="vignette"></div>
+  <div id="portraitWrap"><img id="portrait" alt=""></div>
+  <div id="flashBlack"></div>
+
+  <div id="topbar">
+    <div class="tbtn" id="btnMusic" title="音乐">🎵</div>
+    <div class="tbtn" id="btnBook" title="学生手册">📖</div>
+    <div class="tbtn" id="btnSkip" title="快进已读">⏩</div>
+    <div class="tbtn" id="btnLog" title="回看">📜</div>
+    <div class="tbtn" id="btnMenu" title="菜单">☰</div>
+  </div>
+
+  <div id="dialog">
+    <div id="nameplate">旁白</div>
+    <div id="text"></div>
+    <div id="nextHint">▼</div>
+  </div>
+
+  <div id="choices"></div>
+  <div id="chapCard"><div class="cn"></div><div class="cs"></div></div>
+
+  <div class="overlay on" id="titleScreen">
+    <img id="titleArt" src="assets/scenes/xiwen-school-gate.webp" alt="颠倒高校">
+    <h1>颠倒高校</h1>
+    <div class="sub">—— 误入颠倒世界的这一夜 ——<br>先分清，谁是你的朋友。</div>
+    <button class="bigBtn" id="btnStart">开始游戏</button>
+    <button class="bigBtn ghost" id="btnContinue">继续游戏</button>
+    <button class="bigBtn ghost" id="btnChapters">章节回放</button>
+    <button class="bigBtn ghost" id="btnGallery">结局图鉴</button>
+    <button class="bigBtn ghost" id="btnLoadTitle">读取存档</button>
+    <div id="endingsInfo"></div>
+  </div>
+
+  <div class="overlay" id="endScreen">
+    <h2 id="endTitle">结局</h2>
+    <div id="endText"></div>
+    <img id="endImg" alt="">
+    <button class="bigBtn" id="btnEndRetry">回到最后的选择</button>
+    <button class="bigBtn ghost" id="btnEndTitle">回到标题</button>
+  </div>
+
+  <div id="backlogPanel">
+    <div class="tbtn" id="backlogClose">✕</div>
+    <h3>对话回看</h3>
+    <div id="backlogList"></div>
+  </div>
+
+  <div class="overlay" id="savePanel">
+    <h2 id="savePanelTitle">存档</h2>
+    <div class="ptip" id="savePanelTip"></div>
+    <div id="slotList"></div>
+    <button class="bigBtn ghost" id="btnSaveClose" style="margin-top:20px;">关闭</button>
+  </div>
+
+  <div class="overlay" id="chapterPanel">
+    <h2>章节回放</h2>
+    <div class="ptip">通关任意结局后解锁。可从到过的章节开头重玩，刷分支、集结局。</div>
+    <div id="chapterList"></div>
+    <button class="bigBtn ghost" id="btnChapterClose" style="margin-top:20px;">返回</button>
+  </div>
+
+  <div class="overlay" id="galleryPanel">
+    <h2>结局图鉴</h2>
+    <div class="ptip" id="galleryTip"></div>
+    <div id="galleryGrid"></div>
+    <button class="bigBtn ghost" id="btnGalleryClose" style="margin-top:20px;">返回</button>
+  </div>
+
+  <div class="overlay" id="menuPanel">
+    <h2>菜单</h2>
+    <div class="ptip" id="menuTip"></div>
+    <div id="menuList">
+      <button class="slotRow" id="mSave"><div><div class="st">💾 存档</div><div class="sm">存到 3 个手动槽之一</div></div></button>
+      <button class="slotRow" id="mLoad"><div><div class="st">📂 读档</div><div class="sm">读取手动槽 / 自动存档</div></div></button>
+      <button class="slotRow" id="mBackup"><div><div class="st">↩ 回到上个选项</div><div class="sm">认错了没关系，还没走远就能退回去</div></div></button>
+      <button class="slotRow" id="mBook"><div><div class="st">📖 学生手册</div><div class="sm">翻看《学生手册》14 条</div></div></button>
+      <button class="slotRow" id="mTitle"><div><div class="st">🏠 回到标题</div><div class="sm">当前进度可从自动存档继续</div></div></button>
+    </div>
+    <button class="bigBtn ghost" id="btnMenuClose" style="margin-top:20px;">关闭</button>
+  </div>
+
+  <div id="handbookPanel">
+    <div id="hbPaper">
+      <h3>学生手册</h3>
+      <div class="hbSub">欢迎来到本校。请仔细阅读以下守则，并严格遵守。<br>祝你度过愉快的校园生活。</div>
+      <div id="hbRules"></div>
+      <div class="hbSign">——校长室 谨制</div>
+    </div>
+    <button id="hbClose">合上手册</button>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+/* ================= 角色表 ================= */
+const CHARS = {
+  xiwen: { name:'吸蚊',   color:'#b98a2e', img:'xiwen', ext:'png', defPose:'stand' },
+  didi:  { name:'哋哋',   color:'#3f8fd9', img:'didi',  ext:'png', defPose:'stand' },
+  fdidi: { name:'哋哋？', color:'#6a5a8a', img:'didi',  ext:'png', defPose:'stand' },
+  qin:   { name:'秦始皇', color:'#8a6d1f', img:'qin-shihuang' },
+  zizi:  { name:'子子',   color:'#c46a8d', img:'zizi' },
+  agei:  { name:'阿给',   color:'#666666', img:'agei' },
+  ajian: { name:'阿健',   color:'#5f8f4e', img:'ajian' },
+  likou: { name:'里扣',   color:'#4e7d5a', img:'likou' },
+  gaowan:{ name:'高玩',   color:'#3f5fa9', img:'gaowan' },
+  song:  { name:'宋屙博', color:'#4a7a9e', img:'song-ebo' },
+  jiuge: { name:'九哥',   color:'#74549e', img:'jiuge' },
+  tang:  { name:'糖饼',   color:'#a08c3e', img:'tangbing' },
+  pa:    { name:'广播',   color:'#3d3d55' },
+  figure:{ name:'人影',   color:'#444455' },
+};
+/* 动物语参数（沿用 galgame 分人设声线；整体压暗在 syllable 里统一处理） */
+const VOICES = {
+  xiwen: { base:330, wander:2.5, dur:0.060, wave:'sine'     },
+  didi:  { base:295, wander:3.2, dur:0.052, wave:'square'   },
+  fdidi: { base:250, wander:0.6, dur:0.075, wave:'square'   },
+  qin:   { base:235, wander:1.2, dur:0.085, wave:'triangle' },
+  zizi:  { base:420, wander:2.5, dur:0.075, wave:'sine'     },
+  agei:  { base:172, wander:2.2, dur:0.070, wave:'sawtooth' },
+  ajian: { base:215, wander:2.8, dur:0.060, wave:'square'   },
+  likou: { base:120, wander:1.2, dur:0.100, wave:'triangle' },
+  gaowan:{ base:340, wander:3.0, dur:0.055, wave:'square'   },
+  song:  { base:175, wander:1.5, dur:0.090, wave:'triangle' },
+  jiuge: { base:380, wander:3.5, dur:0.050, wave:'square'   },
+  tang:  { base:150, wander:0.7, dur:0.060, wave:'square'   },
+  pa:    { base:110, wander:0.4, dur:0.110, wave:'sawtooth' },
+  figure:{ base:130, wander:0.8, dur:0.100, wave:'triangle' },
+};
+const CHAPTERS = [
+  { id:'ch1', label:'ch1', name:'第一章　颠倒的校门' },
+  { id:'ch2', label:'ch2', name:'第二章　黑灯三十秒' },
+  { id:'ch3', label:'ch3', name:'第三章　倒影慢半拍' },
+  { id:'ch4', label:'ch4', name:'第四章　校霸、跟班与暗语' },
+  { id:'ch5', label:'ch5', name:'第五章　神了，魔了' },
+  { id:'ch6', label:'ch6', name:'第六章　第一次营救' },
+  { id:'ch7', label:'ch7', name:'第七章　谁都咬' },
+  { id:'ch8', label:'ch8', name:'第八章　顶住那扇门' },
+  { id:'ch9', label:'ch9', name:'第九章　校门口' },
+];
+const ENDINGS = {
+  true:  { name:'真结局 · 响指',     img:'assets/scenes/xiwen-gauntlet-dorm.webp',     hint:'听说，男生宿舍里藏着个宝贝。' },
+  normal:{ name:'普通结局 · 放学',   img:'assets/scenes/xiwen-school-gate.webp',       hint:'第三遍铃响的时候，别回头。' },
+  bad:   { name:'坏结局 · 留校',     img:'assets/scenes/xiwen-handbook-gate-badend.webp', hint:'——欢迎来到本校。' },
+  hidden:{ name:'隐藏结局 · 渗透成功', img:'assets/portraits/xiwen-smug.png',          hint:'有些话，听多了就会说。' },
+};
+/* 《学生手册》全文（照设计文档原文，一字不改） */
+const HANDBOOK = [
+  '这里的人都很友好。太友好的，不是人。',
+  '认错了朋友没关系，只要你还没答应跟他去没有窗户的房间，就还有救。',
+  '本手册不会骗你。本手册如果开始夸你，把它扔掉，那不是本手册。',
+  '真朋友见到你的第一句话是损你的。如果他一开口就夸你好看，离他远点。',
+  '这里的人只会叫你的全名。能叫出你外号的，才是真朋友。',
+  '想确认一个人，问他一个只有你们俩知道的事。答错了不要拆穿，笑着说「我先去个洗手间」，然后不要再回去找他。',
+  '愿意主动跟你说心里话、愿意把秘密告诉你的人，是真朋友。',
+  '假朋友不会眨眼，他的笑声和上课铃是一个调。跟他说话超过一分钟他还没眨眼，这场对话该结束了；他要是笑出那个声音，捂住耳朵，他接下来要说的话不能听。',
+  '这里的人走路先迈右脚，吃饭先喝三口汤，系鞋带从下往上系。做这些的是这里的人，不是你的朋友。',
+  '只有真朋友知道你偷偷吃臭豆腐。拿这件事试人：说错的，是假的；说对的，可以信。这条是你的王牌，别轻易告诉别人你在试什么。',
+  '关于你的弟弟：广播里传出的他的声音，不是他，不要信，也不要回应。真正的哋哋见到你，第一件事是护着你，或者跟你告状；如果哋哋变得特别懂事、特别听话，那不是哋哋——真正的哋哋在等你去接他。',
+  '实在分不清的时候，把问题推给对方：让他在「跟你走」和「留在这」里选。真朋友会选跟你走，假的会劝你留下来。这里的东西，都想让你留下来。',
+  '想离开本校，在放学铃响第三遍的时候走出校门。前两遍，是放给老师听的。',
+  '实在无处可去的时候，去校长室。全校只有校长室是安全的。',
+];
+
+/* ================= 工具 / 存取 ================= */
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
+};
+const TESTMODE = new URLSearchParams(location.search).get('test');
+let toastTimer = null;
+function toast(msg, ms){
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('on'), ms || 1700);
+}
+
+/* ================= 音频：动物语（压暗） ================= */
+let AC = null, voiceBus = null, voiceOn = true;
+function ensureAC(){
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    voiceBus = AC.createGain(); voiceBus.gain.value = 0.9;
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1050; lp.Q.value = 0.4;
+    voiceBus.connect(lp); lp.connect(AC.destination);
+  } catch(e){ AC = null; }
+}
+/* 压暗：基频 ×0.8、音节时长 ×1.35、滑音更沉、增益更闷 */
+function blipAt(freq, dur, wave){
+  if (!AC || !voiceOn) return;
+  const t = AC.currentTime;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = wave;
+  o.frequency.setValueAtTime(freq * 1.04, t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(freq * 0.88, 26), t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.042, t + 0.014);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(voiceBus);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function syllable(charKey, pose){
+  if (!AC || !voiceOn) return;
+  const v = VOICES[charKey]; if (!v) return;
+  let f = v.base * 0.8;
+  const dur = v.dur * 1.35;
+  if (pose === 'sad' || pose === 'cry' || pose === 'teary' || pose === 'bitter') f *= 0.92;
+  else if (pose === 'laugh') f *= 1.03;
+  const semi = (Math.random() * 2 - 1) * v.wander;
+  blipAt(f * Math.pow(2, semi / 12), dur, v.wave);
+  if (Math.random() < 0.15){
+    const f2 = f * Math.pow(2, ((Math.random() * 2 - 1) * v.wander - 2) / 12);
+    setTimeout(() => blipAt(f2, dur * 0.7, v.wave), dur * 950);
+  }
+}
+
+/* ================= 音频：恐怖 BGM（WebAudio 合成循环） =================
+   分档：title 标题（低鸣+稀疏钢琴）/ explore 探索（低鸣+稀疏钢琴单音）/
+   tension 对峙（弦乐渐强+不和谐音）/ broadcast 广播（电流底噪+走调八音盒）/
+   chase 追杀（心跳+急促弦乐）/ none 抽掉音乐 */
+const NOTE = m => 440 * Math.pow(2, (m - 69) / 12);
+const bgm = { on:true, track:null, gain:null, nodes:[], timers:[] };
+function bgmStopAll(){
+  bgm.timers.forEach(t => { clearInterval(t); clearTimeout(t); }); bgm.timers = [];
+  bgm.nodes.forEach(n => { try { n.stop ? n.stop() : n.disconnect(); } catch(e){} });
+  bgm.nodes = [];
+}
+function bgmEnsure(){
+  if (!AC) return false;
+  if (!bgm.gain){ bgm.gain = AC.createGain(); bgm.gain.gain.value = 0.0; bgm.gain.connect(AC.destination); }
+  return true;
+}
+function drone(freqs, type, vol, lfoRate){
+  freqs.forEach(f => {
+    const o = AC.createOscillator(), g = AC.createGain(), flt = AC.createBiquadFilter();
+    o.type = type; o.frequency.value = f;
+    flt.type = 'lowpass'; flt.frequency.value = 320;
+    g.gain.value = vol;
+    if (lfoRate){
+      const lfo = AC.createOscillator(), lg = AC.createGain();
+      lfo.frequency.value = lfoRate; lg.gain.value = vol * 0.45;
+      lfo.connect(lg); lg.connect(g.gain); lfo.start(); bgm.nodes.push(lfo);
+    }
+    o.connect(flt); flt.connect(g); g.connect(bgm.gain);
+    o.start(); bgm.nodes.push(o);
+  });
+}
+function pianoNote(midi, vol, dur){
+  if (!AC) return;
+  const t = AC.currentTime;
+  const o = AC.createOscillator(), o2 = AC.createOscillator(), g = AC.createGain();
+  o.type = 'sine'; o.frequency.value = NOTE(midi);
+  o2.type = 'triangle'; o2.frequency.value = NOTE(midi) * 2.001;
+  const g2 = AC.createGain(); g2.gain.value = 0.25;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 2.6));
+  o.connect(g); o2.connect(g2); g2.connect(g); g.connect(bgm.gain);
+  o.start(t); o2.start(t); o.stop(t + (dur || 2.6) + 0.1); o2.stop(t + (dur || 2.6) + 0.1);
+}
+function stringNote(midi, vol, dur, type){
+  if (!AC) return;
+  const t = AC.currentTime;
+  const o = AC.createOscillator(), g = AC.createGain(), flt = AC.createBiquadFilter();
+  o.type = type || 'sawtooth'; o.frequency.value = NOTE(midi);
+  flt.type = 'lowpass'; flt.frequency.value = 900;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + dur * 0.35);
+  g.gain.linearRampToValueAtTime(0.0001, t + dur);
+  o.connect(flt); flt.connect(g); g.connect(bgm.gain);
+  o.start(t); o.stop(t + dur + 0.1);
+}
+function sparsePiano(scale, vol, minGap, maxGap){
+  const tick = () => {
+    if (Math.random() < 0.82) pianoNote(scale[Math.floor(Math.random() * scale.length)], vol, 3.2);
+    bgm.timers.push(setTimeout(tick, minGap + Math.random() * (maxGap - minGap)));
+  };
+  bgm.timers.push(setTimeout(tick, 700));
+}
+function startTrack(name){
+  if (!bgmEnsure()) return;
+  bgmStopAll();
+  bgm.track = name;
+  const target = bgm.on ? (name === 'none' ? 0 : 0.5) : 0;
+  bgm.gain.gain.cancelScheduledValues(AC.currentTime);
+  bgm.gain.gain.setTargetAtTime(target, AC.currentTime, 0.6);
+  if (name === 'none' || !bgm.on) return;
+  if (name === 'title'){
+    drone([55, 55.4, 110.3], 'sine', 0.05, 0.07);
+    sparsePiano([45, 48, 52, 55, 57], 0.05, 2600, 5200);
+  } else if (name === 'explore'){
+    drone([55, 82.6, 55.5], 'triangle', 0.045, 0.05);
+    sparsePiano([45, 48, 50, 52, 55, 59], 0.045, 3000, 6500);
+  } else if (name === 'tension'){
+    drone([55, 58.3], 'sawtooth', 0.02, 0.11);
+    const chords = [[57, 60, 64], [56, 60, 63], [55, 58, 62], [57, 61, 64]];
+    let ci = 0, swell = 0.05;
+    const play = () => {
+      chords[ci % chords.length].forEach(m => stringNote(m, swell, 4.4));
+      stringNote(chords[ci % chords.length][0] - 12, swell * 0.9, 4.4, 'triangle');
+      ci++; swell = Math.min(0.13, swell + 0.012);
+      bgm.timers.push(setTimeout(play, 3900));
+    };
+    play();
+  } else if (name === 'broadcast'){
+    /* 电流底噪 */
+    const len = AC.sampleRate * 2, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.4;
+    const src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
+    const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 0.6;
+    const ng = AC.createGain(); ng.gain.value = 0.016;
+    src.connect(bp); bp.connect(ng); ng.connect(bgm.gain); src.start(); bgm.nodes.push(src);
+    const hum = AC.createOscillator(), hg = AC.createGain();
+    hum.type = 'sine'; hum.frequency.value = 50; hg.gain.value = 0.03;
+    hum.connect(hg); hg.connect(bgm.gain); hum.start(); bgm.nodes.push(hum);
+    /* 走调八音盒：小星星旋律，音高随机偏移，偶尔错音/漏音 */
+    const melody = [60, 60, 67, 67, 69, 69, 67, -1, 65, 65, 64, 64, 62, 62, 60, -1];
+    let mi = 0;
+    const box = () => {
+      const m = melody[mi % melody.length]; mi++;
+      if (m > 0 && Math.random() > 0.12){
+        const det = (Math.random() * 70 - 35) + (Math.random() < 0.14 ? 100 : 0);
+        const t = AC.currentTime;
+        [1, 3.01].forEach((mul, ix) => {
+          const o = AC.createOscillator(), g = AC.createGain();
+          o.type = 'sine'; o.frequency.value = NOTE(m) * mul * Math.pow(2, det / 1200);
+          g.gain.setValueAtTime(ix ? 0.012 : 0.055, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+          o.connect(g); g.connect(bgm.gain); o.start(t); o.stop(t + 1.2);
+        });
+      }
+      bgm.timers.push(setTimeout(box, 540 + Math.random() * 130));
+    };
+    box();
+  } else if (name === 'chase'){
+    const thump = (delay, vol) => {
+      const t = AC.currentTime + delay;
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(64, t);
+      o.frequency.exponentialRampToValueAtTime(38, t + 0.16);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      o.connect(g); g.connect(bgm.gain); o.start(t); o.stop(t + 0.3);
+    };
+    const beat = () => { thump(0, 0.30); thump(0.19, 0.20); bgm.timers.push(setTimeout(beat, 560)); };
+    beat();
+    const ost = [45, 45, 48, 45, 52, 45, 48, 50];
+    let oi = 0;
+    const ostTick = () => { stringNote(ost[oi % ost.length], 0.05, 0.19); oi++; bgm.timers.push(setTimeout(ostTick, 187)); };
+    ostTick();
+  }
+}
+function bgmSetTrack(name){
+  if (bgm.track === name && name !== 'none') return;
+  if (!AC){ bgm.track = name; return; }
+  startTrack(name);
+}
+function updateMusicBtn(){ $('btnMusic').classList.toggle('off', !bgm.on); }
+</script>
+
+<script>
+/* ================= 引擎 ================= */
+let LABELS = null;
+function buildLabels(){ LABELS = {}; SCRIPT.forEach((n, i) => { if (n.t === 'label') LABELS[n.id] = i; }); }
+let S = null;
+let readSet = new Set(store.get('dt_read', []));
+let typing = null, waitingChoice = false, endOpen = false;
+let currentChoices = null, skipping = false, skipTimer = null;
+let currentBg = null, currentChapter = null, pendingAuto = false, pendingBook = false;
+let inGame = false;
+
+function newState(){ return { idx:0, flags:{}, backlog:[] }; }
+function setBg(slug, cls){
+  const st = $('stage');
+  currentBg = slug;
+  st.style.backgroundImage = slug ? 'url("assets/scenes/' + slug + '.webp")' : '';
+  st.className = cls || '';
+}
+function setPortrait(charKey, pose){
+  const img = $('portrait');
+  const c = charKey ? CHARS[charKey] : null;
+  if (c && c.img){
+    img.src = 'assets/portraits/' + c.img + '-' + (pose || c.defPose || 'smile') + '.' + (c.ext || 'jpg');
+    img.classList.add('on');
+  } else img.classList.remove('on');
+}
+function markRead(i){
+  if (!readSet.has(i)){ readSet.add(i); store.set('dt_read', [...readSet].slice(-9000)); }
+}
+function evalIf(n){
+  if (n.flagMin){ for (const k in n.flagMin){ if ((S.flags[k] || 0) < n.flagMin[k]) return false; } return true; }
+  if (n.flagMax){ for (const k in n.flagMax){ if ((S.flags[k] || 0) > n.flagMax[k]) return false; } return true; }
+  if (n.anyFlag){ return n.anyFlag.some(k => (S.flags[k] || 0) >= 1); }
+  return false;
+}
+function applyFx(n){
+  if (n.set) for (const k in n.set) S.flags[k] = n.set[k];
+  if (n.add) for (const k in n.add) S.flags[k] = (S.flags[k] || 0) + n.add[k];
+}
+function showChapterCard(def){
+  const card = $('chapCard');
+  card.querySelector('.cn').textContent = def.name;
+  card.querySelector('.cs').textContent = '颠 倒 高 校';
+  card.classList.add('on');
+  setTimeout(() => card.classList.remove('on'), 2100);
+}
+function run(idx){
+  if (!S) S = newState();
+  S.idx = idx;
+  let guard = 0;
+  while (guard++ < 800){
+    const n = SCRIPT[S.idx];
+    if (!n) return;
+    if (n.t === 'label'){ S.idx++; continue; }
+    if (n.t === 'chapter'){
+      currentChapter = CHAPTERS.find(c => c.id === n.id) || null;
+      markChapterReached(n.id);
+      pendingAuto = true;
+      showChapterCard(currentChapter || { name:'' });
+      S.idx++; continue;
+    }
+    if (n.t === 'bg'){ setBg(n.img, n.cls); S.idx++; continue; }
+    if (n.t === 'bgm'){ bgmSetTrack(n.track); S.idx++; continue; }
+    if (n.t === 'fx'){ applyFx(n); S.idx++; continue; }
+    if (n.t === 'jump'){ S.idx = LABELS[n.to]; continue; }
+    if (n.t === 'if'){ S.idx = LABELS[evalIf(n) ? n.to : n.elseTo]; continue; }
+    if (n.t === 'handbook'){ pendingBook = true; openHandbook(); return; }
+    break;
+  }
+  const n = SCRIPT[S.idx];
+  if (!n) return;
+  if (pendingAuto){ pendingAuto = false; writeAutoSave(); }
+  if (n.t === 'say' || n.t === 'nar') renderLine(n);
+  else if (n.t === 'choice'){ writeBackup(); renderChoices(n); }
+  else if (n.t === 'end') showEnding(n);
+}
+function stopTyping(){ if (typing){ clearInterval(typing.timer); typing = null; } }
+function renderLine(n){
+  stopTyping();
+  const isNar = n.t === 'nar';
+  const c = isNar ? null : CHARS[n.c];
+  const plate = $('nameplate'), txt = $('text');
+  if (isNar){ plate.style.display = 'none'; txt.classList.add('narr'); setPortrait(null); }
+  else {
+    plate.style.display = 'block'; plate.textContent = c.name; plate.style.background = c.color;
+    txt.classList.remove('narr'); setPortrait(n.c, n.p);
+  }
+  S.backlog.push({ name: isNar ? '' : c.name, text: n.x, narr: isNar });
+  if (S.backlog.length > 400) S.backlog = S.backlog.slice(-400);
+  markRead(S.idx);
+  const full = n.x;
+  if (TESTMODE){ txt.textContent = full; $('nextHint').style.visibility = 'visible'; return; }
+  let shown = 0;
+  txt.textContent = ''; $('nextHint').style.visibility = 'hidden';
+  const speed = isNar ? 30 : 34;
+  const my = { full, timer: null, vPause: 0 };
+  my.timer = setInterval(() => {
+    if (typing !== my){ clearInterval(my.timer); return; }
+    shown++;
+    txt.textContent = full.slice(0, shown);
+    if (c && shown < full.length){
+      const ch = full[shown - 1];
+      if ('。！？!?…'.includes(ch)) my.vPause = 4;
+      else if ('，、；：,'.includes(ch)) my.vPause = 2;
+      if (shown % 2 === 0){
+        if (my.vPause > 0) my.vPause--;
+        else syllable(n.c, n.p);
+      }
+    }
+    if (shown >= full.length) finishType();
+  }, speed);
+  typing = my;
+}
+function finishType(){
+  if (!typing) return;
+  clearInterval(typing.timer);
+  $('text').textContent = typing.full;
+  typing = null; $('nextHint').style.visibility = 'visible';
+}
+function advance(){
+  if (!inGame || endOpen || waitingChoice) return;
+  if (typing){ finishType(); return; }
+  run(S.idx + 1);
+}
+function renderChoices(n){
+  waitingChoice = true; currentChoices = n;
+  const box = $('choices'); box.innerHTML = '';
+  n.o.forEach(o => {
+    const b = document.createElement('button');
+    b.className = 'choiceBtn'; b.textContent = o.x;
+    b.onclick = ev => { ev.stopPropagation(); chooseOption(o); };
+    box.appendChild(b);
+  });
+  box.classList.add('on');
+}
+function chooseOption(o){
+  if (o.set) for (const k in o.set) S.flags[k] = o.set[k];
+  if (o.add) for (const k in o.add) S.flags[k] = (S.flags[k] || 0) + o.add[k];
+  waitingChoice = false; currentChoices = null;
+  $('choices').classList.remove('on');
+  if (o.goto) run(LABELS[o.goto]); else run(S.idx + 1);
+}
+
+/* ================= 存档系统 =================
+   手动槽 ×3（章节名/时间/场景缩略图）＋ 章节自动槽 ＋ 选项前备份槽 */
+const SAVE_KEY = 'dt_saves';
+function lineSummary(idx){
+  for (let i = idx; i < Math.min(idx + 40, SCRIPT.length); i++){
+    const n = SCRIPT[i];
+    if (n.t === 'say') return (CHARS[n.c] ? CHARS[n.c].name : '') + '：' + n.x;
+    if (n.t === 'nar') return n.x;
+  }
+  return '';
+}
+function makeSaveData(){
+  return {
+    idx: S.idx, flags: JSON.parse(JSON.stringify(S.flags)),
+    backlog: S.backlog.slice(-200),
+    chapterId: currentChapter ? currentChapter.id : null,
+    chapterName: currentChapter ? currentChapter.name : '序章',
+    bg: currentBg, time: Date.now(), summary: lineSummary(S.idx),
+  };
+}
+function readSaves(){ return store.get(SAVE_KEY, { slots:[null, null, null], auto:null, backup:null }); }
+function writeSaves(d){ store.set(SAVE_KEY, d); }
+function writeAutoSave(){
+  if (!S || !inGame) return;
+  const d = readSaves(); d.auto = makeSaveData(); writeSaves(d);
+}
+function writeBackup(){
+  if (!S) return;
+  const d = readSaves(); d.backup = makeSaveData(); writeSaves(d);
+}
+function applySave(sv){
+  if (!sv || sv.idx < 0 || sv.idx >= SCRIPT.length) { toast('存档损坏，读不了'); return false; }
+  stopSkip(); stopTyping();
+  S = newState();
+  S.flags = JSON.parse(JSON.stringify(sv.flags || {}));
+  S.backlog = sv.backlog || [];
+  currentChapter = CHAPTERS.find(c => c.id === sv.chapterId) || null;
+  pendingAuto = false; endOpen = false; waitingChoice = false;
+  $('endScreen').classList.remove('on');
+  $('choices').classList.remove('on');
+  inGame = true;
+  /* 先按存档的场景恢复背景，再从存档点续跑（bg 节点会随后校正） */
+  setBg(sv.bg || null);
+  run(sv.idx);
+  return true;
+}
+function newestSave(){
+  const d = readSaves();
+  const all = [...(d.slots || []), d.auto].filter(Boolean);
+  if (!all.length) return null;
+  return all.sort((a, b) => b.time - a.time)[0];
+}
+function fmtTime(t){
+  const d = new Date(t), p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function markChapterReached(id){
+  const r = store.get('dt_chapters', []);
+  if (!r.includes(id)){ r.push(id); store.set('dt_chapters', r); }
+}
+function clearedAnyEnding(){
+  const e = store.get('dt_endings', {});
+  return Object.keys(e).length > 0;
+}
+
+/* ---------- 存档面板（存 / 读两用） ---------- */
+let savePanelMode = 'save';
+function slotRow(title, sv, opts){
+  opts = opts || {};
+  const b = document.createElement('button');
+  b.className = 'slotRow' + (sv ? '' : ' empty') + (opts.disabled ? ' disabled' : '');
+  const thumb = sv && sv.bg ? '<img class="thumb" src="assets/scenes/' + sv.bg + '.webp" alt="">' : '<img class="thumb" alt="">';
+  b.innerHTML = thumb + '<div><div class="st">' + title + '</div>' +
+    (sv ? '<div class="sm">' + sv.chapterName + ' · ' + fmtTime(sv.time) + '</div><div class="sx">' + (sv.summary || '') + '</div>'
+        : '<div class="sm">（空）</div>') + '</div>';
+  if (!opts.disabled) b.onclick = opts.onClick;
+  return b;
+}
+function openSavePanel(mode){
+  savePanelMode = mode;
+  $('savePanelTitle').textContent = mode === 'save' ? '存档' : '读档';
+  $('savePanelTip').textContent = mode === 'save' ? '选择一个槽位保存当前进度' : '选择一个存档读取';
+  renderSavePanel();
+  $('savePanel').classList.add('on');
+}
+function renderSavePanel(){
+  const d = readSaves();
+  const list = $('slotList'); list.innerHTML = '';
+  for (let i = 0; i < 3; i++){
+    const sv = d.slots[i];
+    list.appendChild(slotRow('手动槽 ' + (i + 1), sv, {
+      disabled: savePanelMode === 'load' && !sv,
+      onClick: () => {
+        if (savePanelMode === 'save'){
+          const dd = readSaves(); dd.slots[i] = makeSaveData(); writeSaves(dd);
+          toast('已存到手动槽 ' + (i + 1)); renderSavePanel(); refreshTitleInfo();
+        } else if (sv){
+          $('savePanel').classList.remove('on'); $('titleScreen').classList.remove('on');
+          if (applySave(sv)) toast('读档成功');
+        }
+      },
+    }));
+  }
+  if (savePanelMode === 'load'){
+    list.appendChild(slotRow('自动存档（章节）', d.auto, {
+      disabled: !d.auto,
+      onClick: () => { $('savePanel').classList.remove('on'); $('titleScreen').classList.remove('on'); if (applySave(d.auto)) toast('读档成功'); },
+    }));
+    list.appendChild(slotRow('↩ 选项前备份', d.backup, {
+      disabled: !d.backup,
+      onClick: () => { $('savePanel').classList.remove('on'); $('titleScreen').classList.remove('on'); if (applySave(d.backup)) toast('已回到选项前'); },
+    }));
+  }
+}
+
+/* ---------- 章节回放 ---------- */
+function openChapterPanel(){
+  const list = $('chapterList'); list.innerHTML = '';
+  const reached = store.get('dt_chapters', []);
+  const unlocked = clearedAnyEnding();
+  CHAPTERS.forEach(ch => {
+    const can = unlocked && reached.includes(ch.id);
+    list.appendChild(slotRow(ch.name, can ? { chapterName: ch.name, time: null, summary:'从本章开头重玩', bg: null } : null, {
+      disabled: !can,
+      onClick: () => {
+        $('chapterPanel').classList.remove('on'); $('titleScreen').classList.remove('on');
+        startGame(ch.label);
+      },
+    }));
+    const row = list.lastChild;
+    if (!can){
+      row.querySelector('.st').textContent = ch.name;
+      row.querySelector('.sm').textContent = unlocked ? '尚未到达' : '通关任意结局后解锁';
+      const img = row.querySelector('img.thumb'); if (img) img.remove();
+    } else {
+      const t = row.querySelector('.sm'); if (t) t.textContent = '从本章开头重玩';
+      const img = row.querySelector('img.thumb'); if (img) img.remove();
+    }
+  });
+  $('chapterPanel').classList.add('on');
+}
+
+/* ---------- 结局图鉴 ---------- */
+function openGallery(){
+  const e = store.get('dt_endings', {});
+  const got = Object.keys(ENDINGS).filter(id => e[id]).length;
+  $('galleryTip').textContent = '已收集 ' + got + ' / ' + Object.keys(ENDINGS).length + ' 个结局';
+  const grid = $('galleryGrid'); grid.innerHTML = '';
+  Object.keys(ENDINGS).forEach(id => {
+    const meta = ENDINGS[id], has = !!e[id];
+    const card = document.createElement('div');
+    card.className = 'gcard ' + (has ? 'open' : 'locked');
+    card.innerHTML = '<img src="' + meta.img + '" alt=""><div class="gn">' + (has ? meta.name : '？？？') + '</div><div class="gs">' + (has ? '已解锁' : meta.hint) + '</div>';
+    grid.appendChild(card);
+  });
+  $('galleryPanel').classList.add('on');
+}
+
+/* ---------- 手册 ---------- */
+function buildHandbook(){
+  const box = $('hbRules'); box.innerHTML = '';
+  HANDBOOK.forEach((r, i) => {
+    const div = document.createElement('div');
+    div.className = 'rule';
+    div.innerHTML = '<b>第 ' + (i + 1) + ' 条</b>　' + r;
+    box.appendChild(div);
+  });
+}
+function openHandbook(){ buildHandbook(); $('handbookPanel').classList.add('on'); }
+function closeHandbook(){
+  $('handbookPanel').classList.remove('on');
+  if (pendingBook){ pendingBook = false; run(S.idx + 1); }
+}
+
+/* ---------- 结局 ---------- */
+function showEnding(n){
+  stopTyping(); stopSkip();
+  endOpen = true;
+  const e = store.get('dt_endings', {}); e[n.id] = true; store.set('dt_endings', e);
+  $('endTitle').textContent = n.title;
+  $('endText').textContent = n.x;
+  const ei = $('endImg');
+  if (n.img){ ei.src = 'assets/scenes/' + n.img + '.webp'; ei.classList.add('on'); }
+  else if (n.portrait){ ei.src = 'assets/portraits/' + n.portrait; ei.classList.add('on'); }
+  else ei.classList.remove('on');
+  const d = readSaves();
+  $('btnEndRetry').style.display = (n.id === 'bad' && d.backup) ? '' : 'none';
+  $('endScreen').classList.add('on');
+  bgmSetTrack('title');
+  refreshTitleInfo();
+}
+function refreshTitleInfo(){
+  const e = store.get('dt_endings', {});
+  const got = Object.keys(ENDINGS).filter(id => e[id]).length;
+  $('endingsInfo').textContent = '结局收集 ' + got + ' / ' + Object.keys(ENDINGS).length;
+  $('btnContinue').disabled = !newestSave();
+}
+
+/* ---------- 快进已读 ---------- */
+function stopSkip(){ skipping = false; clearInterval(skipTimer); $('btnSkip').classList.remove('active'); }
+function toggleSkip(){
+  if (skipping){ stopSkip(); return; }
+  skipping = true; $('btnSkip').classList.add('active');
+  skipTimer = setInterval(() => {
+    if (!inGame || endOpen || waitingChoice || pendingBook){ stopSkip(); return; }
+    if (typing){ finishType(); return; }
+    const n = SCRIPT[S.idx];
+    if (!n || !readSet.has(S.idx)){ stopSkip(); return; }
+    run(S.idx + 1);
+  }, 55);
+}
+
+/* ---------- 开始 / 标题 ---------- */
+function startGame(label){
+  stopTyping(); stopSkip();
+  S = newState();
+  currentChapter = null; currentBg = null;
+  endOpen = false; waitingChoice = false; pendingAuto = false; pendingBook = false;
+  $('endScreen').classList.remove('on');
+  $('choices').classList.remove('on');
+  inGame = true;
+  run(LABELS[label || 'start']);
+}
+function goTitle(){
+  stopTyping(); stopSkip();
+  inGame = false; endOpen = false;
+  $('endScreen').classList.remove('on');
+  $('menuPanel').classList.remove('on');
+  $('savePanel').classList.remove('on');
+  setPortrait(null);
+  $('titleScreen').classList.add('on');
+  bgmSetTrack('title');
+  refreshTitleInfo();
+}
+
+/* ---------- UI 接线 ---------- */
+function wire(){
+  buildLabels();
+  $('dialog').addEventListener('click', () => { ensureAC(); advance(); });
+  $('btnStart').onclick = () => { ensureAC(); $('titleScreen').classList.remove('on'); bgmSetTrack('explore'); startGame('start'); };
+  $('btnContinue').onclick = () => {
+    ensureAC();
+    const sv = newestSave(); if (!sv) return;
+    $('titleScreen').classList.remove('on');
+    if (applySave(sv)) toast('已继续上次进度');
+  };
+  $('btnLoadTitle').onclick = () => { ensureAC(); openSavePanel('load'); };
+  $('btnChapters').onclick = () => { ensureAC(); openChapterPanel(); };
+  $('btnGallery').onclick = () => { ensureAC(); openGallery(); };
+  $('btnChapterClose').onclick = () => $('chapterPanel').classList.remove('on');
+  $('btnGalleryClose').onclick = () => $('galleryPanel').classList.remove('on');
+  $('btnSaveClose').onclick = () => $('savePanel').classList.remove('on');
+  $('btnEndTitle').onclick = () => goTitle();
+  $('btnEndRetry').onclick = () => {
+    const d = readSaves();
+    if (d.backup){ $('endScreen').classList.remove('on'); if (applySave(d.backup)) toast('已回到最后的选择'); }
+  };
+  $('btnMusic').onclick = ev => {
+    ev.stopPropagation(); ensureAC();
+    bgm.on = !bgm.on;
+    if (!bgm.on){ bgmStopAll(); if (bgm.gain) bgm.gain.gain.setTargetAtTime(0, AC.currentTime, 0.2); bgm.track = null; }
+    else if (AC) startTrack(inGame ? (bgm.track || 'explore') : 'title');
+    updateMusicBtn();
+  };
+  $('btnBook').onclick = ev => { ev.stopPropagation(); if (inGame || pendingBook) openHandbook(); else toast('开始游戏后可以翻看手册'); };
+  $('hbClose').onclick = () => closeHandbook();
+  $('btnSkip').onclick = ev => { ev.stopPropagation(); toggleSkip(); };
+  $('btnLog').onclick = ev => {
+    ev.stopPropagation();
+    const list = $('backlogList'); list.innerHTML = '';
+    (S ? S.backlog : []).forEach(it => {
+      const d = document.createElement('div');
+      d.className = 'blItem' + (it.narr ? ' narr' : '');
+      d.innerHTML = (it.narr ? '' : '<span class="bn">' + it.name + '</span><br>') + '<span class="bt"></span>';
+      d.querySelector('.bt').textContent = it.text;
+      list.appendChild(d);
+    });
+    $('backlogPanel').classList.add('on');
+  };
+  $('backlogClose').onclick = () => $('backlogPanel').classList.remove('on');
+  $('btnMenu').onclick = ev => { ev.stopPropagation(); if (!inGame){ toast('先开始游戏'); return; } $('menuPanel').classList.add('on'); };
+  $('btnMenuClose').onclick = () => $('menuPanel').classList.remove('on');
+  $('mSave').onclick = () => { $('menuPanel').classList.remove('on'); openSavePanel('save'); };
+  $('mLoad').onclick = () => { $('menuPanel').classList.remove('on'); openSavePanel('load'); };
+  $('mBackup').onclick = () => {
+    const d = readSaves();
+    $('menuPanel').classList.remove('on');
+    if (d.backup){ if (applySave(d.backup)) toast('已回到上个选项'); }
+    else toast('还没有遇到过选项');
+  };
+  $('mBook').onclick = () => { $('menuPanel').classList.remove('on'); openHandbook(); };
+  $('mTitle').onclick = () => goTitle();
+  document.addEventListener('pointerdown', function once(){ ensureAC(); if ($('titleScreen').classList.contains('on')) bgmSetTrack('title'); }, { once:true });
+  refreshTitleInfo();
+  updateMusicBtn();
+}
+document.addEventListener('DOMContentLoaded', wire);
+/* 测试钩子（jsdom 无头验证用） */
+window.__DT = {
+  get S(){ return S; }, get SCRIPT(){ return SCRIPT; }, get LABELS(){ return LABELS; },
+  run, chooseOption, startGame, applySave, readSaves, openGallery, openChapterPanel,
+  get currentChoices(){ return currentChoices; }, get endOpen(){ return endOpen; },
+  get waitingChoice(){ return waitingChoice; },
+};
+</script>
+
+<script>
+/* ================= 剧情脚本 =================
+   节点：label/chapter/bg/bgm/say/nar/fx/choice/jump/if/handbook/end
+   flags.assim = 同化值（≥3 触发隐藏结局） */
+const SCRIPT = [
+{t:'label', id:'start'},
+{t:'chapter', id:'ch1'},
+{t:'bg', img:'xiwen-school-gate'},
+{t:'bgm', track:'explore'},
+{t:'nar', x:'事情的起因，是哋哋非要看一眼「真正的美国高中」。'},
+{t:'nar', x:'开放日，傍晚，人群往外走。只有我们姐弟俩，逆着人流，往里走。'},
+{t:'nar', x:'然后，身后的门，自己关上了。'},
+{t:'nar', x:'再回头时，天已经全黑。校门上的字母，一个一个，全是反的。'},
+{t:'say', c:'didi', p:'guard', x:'姐，你站我后面。'},
+{t:'say', c:'xiwen', p:'stand', x:'……你先把你那个小本本放下。还有，你挡着我看路了。'},
+{t:'say', c:'didi', p:'glare', x:'不行。从现在开始，这个学校里所有人，我都要记下来。谁不对劲，谁就上我的本子。'},
+{t:'nar', x:'学校在夜里运转。走廊的灯一盏接一盏亮着，钟表——逆着走。'},
+{t:'nar', x:'广播里放着听不懂的欢迎词。整所学校，只有我们两个活人。'},
+{t:'nar', x:'……不。是三个。'},
+{t:'say', c:'qin', p:'smile', x:'哟。这不是吸蚊吗，几天不见，你这头发又跟被狗啃了一样。'},
+{t:'say', c:'xiwen', p:'caught', x:'？！你、你认识我？'},
+{t:'say', c:'qin', p:'smile', x:'学生会的。你们姐弟的资料，开放日名单上写得明明白白。秦始皇，叫我学姐就行。'},
+{t:'say', c:'didi', p:'glare', x:'姐，她第一句话就损你。'},
+{t:'say', c:'xiwen', p:'stand', x:'（……损得还挺熟练。跟真朋友一个味儿。）'},
+{t:'say', c:'qin', p:'signature', x:'别紧张。这地方到了晚上，是有点……自己的规矩。我先带你们熟悉熟悉校园。'},
+{t:'say', c:'qin', p:'smile', x:'对了，你小学三年级在连江老家掉进过一次田沟，这事——名单上可没写。是你表姐上次来学校开放日，说漏嘴的。'},
+{t:'say', c:'xiwen', p:'caught', x:'（连这都知道？！……学生会，恐怖如斯。）'},
+{t:'nar', x:'她走在前面，步子不快不慢。问什么答什么，旧事一件不差。'},
+{t:'nar', x:'哋哋跟在后面，笔就没停过。'},
+{t:'say', c:'qin', p:'smile', x:'你弟弟记性真好。'},
+{t:'nar', x:'她的目光在小本本上，多停了一拍。'},
+{t:'say', c:'didi', p:'guard', x:'那当然。我姐的事，我全记着。谁欺负她，我也全记着。'},
+{t:'say', c:'qin', p:'laugh', x:'好，好。有个这样的弟弟，是福气。'},
+{t:'nar', x:'路过一扇挂着牌子的门。这一路所有的门牌，字都是反的。'},
+{t:'nar', x:'只有这一块，是正的。'},
+{t:'nar', x:'……大概是校长室吧。我没多想。'},
+{t:'say', c:'qin', p:'signature', x:'这个，给你。'},
+{t:'nar', x:'她递过来一本册子。封面上四个字：《学生手册》。'},
+{t:'say', c:'qin', p:'smile', x:'上一届留下来的。在这所学校过夜，照着它做，能保命。别不当回事。'},
+{t:'say', c:'qin', p:'smile', x:'我？我就是个照章办事的。手册怎么写，我怎么带你们。'},
+{t:'handbook'},
+{t:'nar', x:'我把手册从头翻到尾。十四条。'},
+{t:'nar', x:'……奇怪。第 7 条和第 14 条的印刷，好像比其他条新一点。'},
+{t:'nar', x:'算了。大概是补印的。'},
+{t:'say', c:'qin', p:'smile', x:'走，先去食堂。学校给夜里留校的人备了宵夜，红烧肉，热乎的。吃点东西压压惊。'},
+{t:'nar', x:'食堂窗口后面，一个学生正把汤端起来，先喝了一口，又一口，再一口——整整三口，才开始吃饭。'},
+{t:'nar', x:'他系鞋带，是从最下面一根一根往上系的。'},
+{t:'choice', o:[
+  {x:'接过红烧肉，先吃两口', add:{assim:1}, goto:'ch1_eat'},
+  {x:'先不吃，把手册再看一遍', goto:'ch1_noeat'},
+]},
+{t:'label', id:'ch1_eat'},
+{t:'say', c:'xiwen', p:'smug', x:'……别说，这红烧肉，烧得跟我妈店里一个味儿。'},
+{t:'say', c:'qin', p:'laugh', x:'好吃吧？这学校别的不行，食堂的大师傅，是真有点东西。'},
+{t:'jump', to:'ch1_end'},
+{t:'label', id:'ch1_noeat'},
+{t:'say', c:'xiwen', p:'stand', x:'我还是先把规矩看明白，再吃。'},
+{t:'say', c:'qin', p:'smile', x:'谨慎点好。在这儿，谨慎的人活得久。'},
+{t:'label', id:'ch1_end'},
+{t:'say', c:'qin', p:'signature', x:'吃完去礼堂。迎新会，校长讲话——虽然校长从来不露面。你们坐第一排，听完我带你们去宿舍。'},
+{t:'say', c:'didi', p:'glare', x:'姐，我总觉得这个学校，哪里不对。'},
+{t:'say', c:'didi', p:'guard', x:'尤其是人。他们的眼睛……笑的时候，眼睛不动。'},
+{t:'say', c:'xiwen', p:'stand', x:'记下来。都记下来。'},
+{t:'nar', x:'礼堂的门在我们身后合上。'},
+{t:'jump', to:'ch2'},
+
+/* ---------- 第二章　黑灯三十秒 ---------- */
+{t:'label', id:'ch2'},
+{t:'chapter', id:'ch2'},
+{t:'bg', img:'qinshihuang-auditorium'},
+{t:'bgm', track:'explore'},
+{t:'nar', x:'迎新会。台上没有人，话筒自己在响，念着欢迎词。'},
+{t:'nar', x:'台下的「学生」坐得整整齐齐，一起鼓掌，一起停。像排练过一万次。'},
+{t:'bg', img:'didi-notebook-clue'},
+{t:'say', c:'didi', p:'glare', x:'姐。你看第三排那个女生，她鼓掌的时候，先伸的是右手。全场都是。'},
+{t:'say', c:'didi', p:'guard', x:'还有台上那个主持人，他笑出声了——你听，跟上课铃一个调。'},
+{t:'say', c:'xiwen', p:'caught', x:'……你写慢点。'},
+{t:'say', c:'didi', p:'glare', x:'写不慢。这个学校，我越看越——'},
+{t:'bgm', track:'none'},
+{t:'bg', img:null},
+{t:'nar', x:'灯，灭了。'},
+{t:'nar', x:'全黑。什么声音都没有。'},
+{t:'nar', x:'一秒。两秒。十秒。'},
+{t:'nar', x:'我在黑暗里去抓哋哋的手。'},
+{t:'nar', x:'抓空了。'},
+{t:'nar', x:'三十秒后，灯亮了。'},
+{t:'bg', img:'didi-notebook-clue', cls:'dim'},
+{t:'bgm', track:'tension'},
+{t:'say', c:'xiwen', p:'cry', x:'哋哋？哋哋！'},
+{t:'nar', x:'座位是空的。人没了。'},
+{t:'nar', x:'座位下面，只剩下他的小本本。'},
+{t:'nar', x:'我翻开。最后一页，字迹潦草，是他最后写下的一句话——'},
+{t:'nar', x:'「姐，别信广播。」'},
+{t:'say', c:'qin', p:'sad', x:'吸蚊！怎么了？……哋哋呢？'},
+{t:'say', c:'xiwen', p:'cry', x:'不见了！灯一黑，他就不见了！'},
+{t:'say', c:'qin', p:'smile', x:'别急，别急。男孩子皮，说不定自己走散了，去别处逛了。'},
+{t:'say', c:'qin', p:'smile', x:'他要是想找你，总会出声的。你先回宿舍等消息，我发动学生会的人帮你找。'},
+{t:'say', c:'xiwen', p:'stand', x:'（……等。出声？）'},
+{t:'say', c:'qin', p:'signature', x:'还有一句，你记好。子子那孩子，你离她远点。'},
+{t:'say', c:'qin', p:'sad', x:'她最近……照镜子的时候，不太对劲。我就说这么多。'},
+{t:'choice', o:[
+  {x:'听她的，先回宿舍等消息', goto:'ch2_listen'},
+  {x:'现在就找，一分钟都不等', goto:'ch2_search'},
+]},
+{t:'label', id:'ch2_listen'},
+{t:'bg', img:'qinshihuang-hallway-end', cls:'dim'},
+{t:'say', c:'qin', p:'smile', x:'这才对。来，先喝口水，坐一会儿。'},
+{t:'nar', x:'她陪我坐着。给我倒水，帮我看着门口，像个最体贴的学姐。'},
+{t:'say', c:'qin', p:'smile', x:'我们学校有个传统，新生入校，要学一句成语。来，跟我念——入乡随俗。'},
+{t:'choice', o:[
+  {x:'心不在焉地嗯了一声', goto:'ch2_listen2'},
+  {x:'跟着念了一遍：入乡随俗', add:{assim:1}, goto:'ch2_listen2'},
+]},
+{t:'label', id:'ch2_listen2'},
+{t:'say', c:'qin', p:'laugh', x:'念得不错。'},
+{t:'say', c:'xiwen', p:'stand', x:'……不行。我坐不住。哋哋从来不乱跑，他要是能回来，早回来了。'},
+{t:'say', c:'xiwen', p:'sneak', x:'我自己去找。'},
+{t:'jump', to:'ch2_merge'},
+{t:'label', id:'ch2_search'},
+{t:'say', c:'xiwen', p:'sneak', x:'等消息？等不了。哋哋从来不乱跑。'},
+{t:'say', c:'xiwen', p:'stand', x:'手册第 11 条写得清楚——他要是「懂事听话」地自己回来了，那才有鬼。'},
+{t:'label', id:'ch2_merge'},
+{t:'bgm', track:'explore'},
+{t:'bg', img:'zizi-locker-hallway'},
+{t:'nar', x:'储物柜走廊。柜子一排排立着，安静得能听见自己的心跳。'},
+{t:'nar', x:'走廊尽头，站着一个人。'},
+{t:'say', c:'zizi', p:'laugh', x:'吸蚊——！真的是你呀！我可算找到你了！'},
+{t:'say', c:'zizi', p:'smile', x:'听说你弟弟不见了？我陪你找！我们可是最好的朋友，这种时候我必须在！'},
+{t:'say', c:'xiwen', p:'stand', x:'（……热情。热情得，有点满。）'},
+{t:'jump', to:'ch3'},
+
+/* ---------- 第三章　倒影慢半拍 ---------- */
+{t:'label', id:'ch3'},
+{t:'chapter', id:'ch3'},
+{t:'bg', img:'zizi-cafeteria'},
+{t:'bgm', track:'explore'},
+{t:'say', c:'zizi', p:'smile', x:'先坐会儿嘛。找你弟弟也不差这几分钟。来，坐我对面。'},
+{t:'say', c:'zizi', p:'signature', x:'其实……我一直有个秘密，只告诉你一个人。'},
+{t:'say', c:'zizi', p:'sad', x:'我玩 cos，从来不是因为喜欢。我是怕。怕我不扮成别人，就没人看我。'},
+{t:'say', c:'zizi', p:'smile', x:'这种心里话，我只跟你说。我们是真朋友，对吧？'},
+{t:'say', c:'xiwen', p:'stand', x:'（手册第 7 条：愿意说心里话的，是真朋友。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（……可是不知道为什么，我后背有点凉。）'},
+{t:'nar', x:'邻桌，秦始皇不知道什么时候坐下了。'},
+{t:'nar', x:'她面前的餐盘，原封不动。她只是端着一杯水，看着我们这边，慢慢地笑。'},
+{t:'say', c:'xiwen', p:'sneak', x:'子子，我问你个事。就我们俩知道的——上次漫展，你借我那顶假发，是什么颜色的？'},
+{t:'say', c:'zizi', p:'smile', x:'银白色呀。那天你戴上它，全场都在拍你。'},
+{t:'say', c:'xiwen', p:'stand', x:'（答对了。外号叫得出，旧事答得上。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（……全对。全对得，有点过分了。）'},
+{t:'say', c:'zizi', p:'laugh', x:'你怎么啦？脸色这么难看。去洗把脸吧，洗手间在那边，我陪你去。'},
+{t:'bg', img:'zizi-mirror'},
+{t:'bgm', track:'tension'},
+{t:'nar', x:'洗手间。镜子。'},
+{t:'nar', x:'子子站在我旁边，对着镜子整理头发，笑得很甜。'},
+{t:'nar', x:'我抬头——'},
+{t:'nar', x:'镜子里的子子，慢了一拍。'},
+{t:'nar', x:'她本人已经笑完了。镜子里的她，才刚刚开始笑。'},
+{t:'say', c:'xiwen', p:'caught', x:'（倒影。她的倒影，永远慢半拍。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（秦始皇那句「照镜子的时候不太对劲」……原来是这个意思。）'},
+{t:'say', c:'zizi', p:'smile', x:'吸蚊？你盯着镜子看什么呢？'},
+{t:'say', c:'xiwen', p:'smug', x:'没什么。我先去个洗手间。'},
+{t:'nar', x:'手册第 6 条：答错了不要拆穿，笑着说去洗手间，然后不要再回去找他。'},
+{t:'nar', x:'她没答错任何问题。她错的是——她根本不是人。'},
+{t:'nar', x:'我从洗手间的另一扇门，溜了。'},
+{t:'bg', img:'xiwen-broadcast-speaker'},
+{t:'bgm', track:'broadcast'},
+{t:'say', c:'pa', x:'滋——滋滋——'},
+{t:'say', c:'pa', x:'姐——姐——是我呀——你在哪儿——'},
+{t:'say', c:'xiwen', p:'caught', x:'（哋哋的声音！）'},
+{t:'say', c:'xiwen', p:'stand', x:'（不对。小本本上写着：别信广播。手册第 11 条：广播里他的声音，不是他。）'},
+{t:'say', c:'pa', x:'姐——我好害怕——你来广播室这边——我在这儿等你——'},
+{t:'choice', o:[
+  {x:'去广播室方向看看', goto:'ch3_go'},
+  {x:'忍住，不去', goto:'ch3_stay'},
+]},
+{t:'label', id:'ch3_go'},
+{t:'bgm', track:'tension'},
+{t:'nar', x:'我没出声，贴着墙，往广播室的方向挪。'},
+{t:'nar', x:'广播室的门开着一条缝。门口站着一个小小的身影。'},
+{t:'say', c:'fdidi', p:'stand', x:'姐姐。你来了。'},
+{t:'say', c:'fdidi', p:'stand', x:'我一直乖乖地在这里等你。我不哭也不闹，我可听话了。'},
+{t:'say', c:'xiwen', p:'stand', x:'（哋哋？哋哋会说这种话？）'},
+{t:'say', c:'xiwen', p:'stand', x:'（真正的哋哋，见到我第一件事，要么护着我，要么跟我告状。）'},
+{t:'say', c:'xiwen', p:'caught', x:'（这个……太懂事了。懂事得，不是哋哋。）'},
+{t:'nar', x:'我屏住呼吸，一步一步退回黑暗里。'},
+{t:'nar', x:'情报到手：哋哋就关在广播室一带。而门口那个，是假货。'},
+{t:'jump', to:'ch3_merge'},
+{t:'label', id:'ch3_stay'},
+{t:'nar', x:'我把耳朵捂上了。'},
+{t:'say', c:'xiwen', p:'stand', x:'不是他。我的哋哋，喊我的时候，第一句永远是告状。'},
+{t:'nar', x:'广播响了一会儿，自己停了。'},
+{t:'label', id:'ch3_merge'},
+{t:'bg', img:'song-ebo-hiding'},
+{t:'bgm', track:'explore'},
+{t:'nar', x:'食堂后厨，桌子底下，缩着一个人，抖得桌子都在响。'},
+{t:'say', c:'likou', p:'signature', x:'出来吧。吸蚊，你看看你，找个人把自己找得跟丢了魂似的——桌子底下这位，比你还丢魂。'},
+{t:'say', c:'xiwen', p:'caught', x:'里扣？！你先损我的？'},
+{t:'say', c:'likou', p:'laugh', x:'不然呢。见面先夸你的，那能是朋友？'},
+{t:'say', c:'song', p:'sad', x:'别、别看我……我就是来食堂找点吃的，我什么都不知道，我什么都没看见……'},
+{t:'say', c:'xiwen', p:'stand', x:'（抖成这样——假货可演不出这个。）'},
+{t:'say', c:'likou', p:'smile', x:'我观察这学校半宿了。储物柜，半夜有人敲。校车，司机数人头，永远多数一个。'},
+{t:'say', c:'likou', p:'smile', x:'还有，广播室那层楼，活人别想靠近。'},
+{t:'nar', x:'里扣把桌上两份吃的推过来：一份麻婆豆腐，一份汉堡。'},
+{t:'say', c:'likou', p:'signature', x:'先吃。吃饱了，才有力气找你弟。'},
+{t:'choice', o:[
+  {x:'吃汉堡', goto:'ch3_ate'},
+  {x:'吃麻婆豆腐', add:{assim:1}, goto:'ch3_ate'},
+]},
+{t:'label', id:'ch3_ate'},
+{t:'say', c:'song', p:'sad', x:'那、那我呢……我也想回家……'},
+{t:'say', c:'likou', p:'laugh', x:'跟着我们。走散了，你就大声喊。'},
+{t:'nar', x:'队伍，变成了三个人。'},
+{t:'nar', x:'而广播室的方向，在走廊的尽头，亮着一盏不灭的灯。'},
+{t:'jump', to:'ch4'},
+
+/* ---------- 第四章　校霸、跟班与暗语 ---------- */
+{t:'label', id:'ch4'},
+{t:'chapter', id:'ch4'},
+{t:'bg', img:'agei-bully-mosquito'},
+{t:'bgm', track:'explore'},
+{t:'nar', x:'教学楼侧门。楼梯间。'},
+{t:'nar', x:'一个人靠在栏杆上，指间夹着一根「烟」，吞云吐雾——凑近看，是根点着的蚊香。'},
+{t:'say', c:'agei', p:'signature', x:'哟。走路不长眼？这条道，是我的。'},
+{t:'say', c:'agei', p:'smile', x:'新来的？懂不懂规矩。这学校里，谁的烟，都得先孝敬我。'},
+{t:'nar', x:'他伸手，从路过的一个学生兜里，熟练地摸出一根「烟」，别在耳朵上。'},
+{t:'say', c:'likou', p:'lookback', x:'阿给。都是同学，别太过分。'},
+{t:'say', c:'agei', p:'laugh', x:'里扣？你这块头，吓唬谁呢。'},
+{t:'nar', x:'阿给身后，探出一个人——阿健。端着饮料，陪着笑，一脸跟班样。'},
+{t:'say', c:'ajian', p:'smile', x:'给哥，消消气，喝口水。这几位是新来的，不懂事，我替他们赔个不是。'},
+{t:'nar', x:'阿健把饮料递过来的时候——'},
+{t:'nar', x:'在我的手心里，多捏了一下。'},
+{t:'nar', x:'然后他转身给阿给「放风」，冲着没人的方向，故意咳了三声。咳。咳。咳。'},
+{t:'say', c:'song', p:'sad', x:'（小声）他、他是不是有病……'},
+{t:'say', c:'likou', p:'smile', x:'（小声）闭嘴。看脚下。'},
+{t:'nar', x:'阿健的鞋尖，把一张纸条，不动声色地踢到了我脚边。'},
+{t:'bg', img:'ajian-follower-lookout'},
+{t:'nar', x:'纸条上，歪歪扭扭几个字：'},
+{t:'nar', x:'「他不是他。别看我。」'},
+{t:'choice', o:[
+  {x:'装作没看见，把纸条踩住', goto:'ch4_hide'},
+  {x:'当场问阿健：你什么意思', goto:'ch4_ask'},
+]},
+{t:'label', id:'ch4_ask'},
+{t:'say', c:'xiwen', p:'stand', x:'阿健，你——'},
+{t:'say', c:'ajian', p:'bitter', x:'我什么都没说！我就是个端水的！给哥，我真什么都没说！'},
+{t:'say', c:'agei', p:'lookback', x:'嗯？你们嘀咕什么呢？'},
+{t:'say', c:'likou', p:'laugh', x:'没什么！这丫头问我食堂几点关门。走走走，别挡给哥的道。'},
+{t:'nar', x:'里扣一把把我拽走。阿健低着头，肩膀在抖。'},
+{t:'nar', x:'那天夜里，阿健再没敢看我。他改了法子——在阿给身后，用手指在栏杆上敲。'},
+{t:'nar', x:'三下。停一下。又是三下。'},
+{t:'nar', x:'像某种……电报。'},
+{t:'jump', to:'ch4_test'},
+{t:'label', id:'ch4_hide'},
+{t:'nar', x:'我把纸条踩住，慢慢蹲下，假装系鞋带，把它收进了袖口。'},
+{t:'nar', x:'夜里，我们躲进器材室隔壁的空教室。门外传来轻轻的敲门声。'},
+{t:'say', c:'ajian', p:'bitter', x:'是我。别开灯。'},
+{t:'say', c:'ajian', p:'signature', x:'广播室……每晚换两次班。凌晨一点，值班的要去校长室「汇报」，有十分钟，门口没人。'},
+{t:'say', c:'ajian', p:'bitter', x:'我就知道这么多。别再问了。问多了，我装不下去。'},
+{t:'label', id:'ch4_test'},
+{t:'bg', img:'agei-ajian-duo-mosquito'},
+{t:'nar', x:'第二天，在贩卖机前面，我们又撞见了他们。'},
+{t:'nar', x:'阿给捏着一扇子抢来的蚊香，得意洋洋。阿健跟在后面，抱着一堆饮料。'},
+{t:'say', c:'xiwen', p:'stand', x:'阿健。我问你一个问题，你自己选。'},
+{t:'say', c:'xiwen', p:'stand', x:'跟我们走，还是留在这儿？'},
+{t:'say', c:'ajian', p:'smile', x:'哈？我当然跟着给哥啊。给哥在哪我在哪。'},
+{t:'nar', x:'他嘴上这么说。'},
+{t:'nar', x:'可是他的脚，往我们这边，挪了半步。'},
+{t:'say', c:'likou', p:'smile', x:'……行了。我懂了。'},
+{t:'say', c:'likou', p:'signature', x:'吸蚊，他在装。他只能装。他要是露了，第一个没的就是他。'},
+{t:'say', c:'xiwen', p:'stand', x:'（手册第 12 条。把问题推给对方选。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（阿给，早就不是阿给了。而阿健，是埋在他身边的，我们的人。）'},
+{t:'say', c:'ajian', p:'bitter', x:'（临走，他用口型说了最后一句）'},
+{t:'say', c:'ajian', p:'bitter', x:'给哥最近……总打听广播室换班的事。你们小心。'},
+{t:'nar', x:'当时谁都没往心里去。'},
+{t:'jump', to:'ch5'},
+
+/* ---------- 第五章　神了，魔了 ---------- */
+{t:'label', id:'ch5'},
+{t:'chapter', id:'ch5'},
+{t:'bg', img:'tangbing-burger-knife-fork'},
+{t:'bgm', track:'explore'},
+{t:'nar', x:'要查广播室的排班和监控，得找全校最懂电脑的人。'},
+{t:'nar', x:'我们在食堂找到了糖饼。他正用刀叉，把一个汉堡切成整整齐齐的小方块，一块一块，送进嘴里。'},
+{t:'say', c:'tang', p:'smile', x:'你们好。找我有事，请坐。食堂的座位是按班级划分的，不过现在是非常时期，可以通融。'},
+{t:'say', c:'song', p:'sad', x:'他、他一直这么说话吗……'},
+{t:'say', c:'xiwen', p:'stand', x:'（不对。糖饼说话，什么时候这么……规矩过？）'},
+{t:'bg', img:'tangbing-too-proper'},
+{t:'nar', x:'电脑教室。糖饼坐在屏幕前，腰板笔直，双手放在膝盖上，等我们开口。'},
+{t:'say', c:'tang', p:'signature', x:'监控系统我可以进。排班表也可以。但是在那之前，我想跟你们说点心里话。'},
+{t:'say', c:'tang', p:'sad', x:'我学电脑，不是因为喜欢。是我爸逼的。他说，不学这个，以后没出路。我每天都很累。'},
+{t:'say', c:'tang', p:'smile', x:'这些话，我从来没跟别人说过。你们是我的朋友，我才说的。'},
+{t:'say', c:'xiwen', p:'stand', x:'（手册第 7 条：愿意说心里话的，是真朋友。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（……又是这条。子子那次，也是这条。）'},
+{t:'choice', o:[
+  {x:'有点感动，暂时信他', goto:'ch5_trust'},
+  {x:'保持怀疑，先验他', goto:'ch5_verify'},
+]},
+{t:'label', id:'ch5_trust'},
+{t:'say', c:'tang', p:'smile', x:'谢谢你们理解。监控在这边，跟我来，走这条走廊，近。'},
+{t:'bg', img:'zizi-locker-hallway'},
+{t:'bgm', track:'tension'},
+{t:'nar', x:'储物柜走廊。糖饼指的「近路」。'},
+{t:'nar', x:'咚。'},
+{t:'nar', x:'旁边的储物柜里，有什么东西，敲了一下。'},
+{t:'nar', x:'咚。咚。'},
+{t:'say', c:'song', p:'sad', x:'里、里边有人……'},
+{t:'say', c:'likou', p:'lookback', x:'不对。这条走廊的监控是瞎的。他把我们往没监控的地方带。'},
+{t:'say', c:'likou', p:'signature', x:'跑！'},
+{t:'nar', x:'我们退回了亮着灯的地方。柜子里的敲击声，慢慢停了。'},
+{t:'nar', x:'墙上贴着一张课表。最上面一行：《中华文化渗透大课》，主讲——秦始皇。每晚，广播室。'},
+{t:'say', c:'xiwen', p:'stand', x:'（……秦始皇的课？）'},
+{t:'say', c:'likou', p:'smile', x:'吸蚊，我说句不好听的。'},
+{t:'say', c:'likou', p:'signature', x:'这种时候，还有心情坐下来跟你说心里话的，本身就不对劲。真朋友忙着活命，没空煽情。'},
+{t:'say', c:'likou', p:'smile', x:'手册那条，我看是假的。'},
+{t:'jump', to:'ch5_reveal'},
+{t:'label', id:'ch5_verify'},
+{t:'say', c:'xiwen', p:'stand', x:'心里话先放放。糖饼，我先问你个事。'},
+{t:'say', c:'xiwen', p:'smug', x:'昨天晚上，食堂的汤里飘着一只袜子，整个食堂都传遍了。你听说了吗？'},
+{t:'label', id:'ch5_reveal'},
+{t:'bg', img:'tangbing-too-proper'},
+{t:'bgm', track:'tension'},
+{t:'say', c:'tang', p:'smile', x:'听说了。很不卫生。食堂应该加强管理。'},
+{t:'say', c:'xiwen', p:'stand', x:'（就这？）'},
+{t:'say', c:'xiwen', p:'stand', x:'（一整晚了。他帮我们查系统，陪我们走了半个学校。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（他没说过一句「神了」。也没说过一句「魔了」。）'},
+{t:'say', c:'xiwen', p:'smug', x:'糖饼。袜子汤那事，是我编的。'},
+{t:'say', c:'tang', p:'smile', x:'……哦。那你很幽默。'},
+{t:'say', c:'xiwen', p:'stand', x:'真正的糖饼，这时候早就「魔了」喊出声了。'},
+{t:'say', c:'xiwen', p:'stand', x:'你太正经了。正经得，不像他。'},
+{t:'nar', x:'糖饼脸上的笑容，一点一点，消失了。'},
+{t:'say', c:'tang', p:'signature', x:'……你比前面几个聪明。'},
+{t:'bgm', track:'none'},
+{t:'nar', x:'他站起来，整理了一下衣领，从后门走了出去。走路的时候，先迈的右脚。'},
+{t:'bgm', track:'explore'},
+{t:'nar', x:'监控最后还是查到了——阿健冒死送来的备份：广播室每晚换班两次，凌晨一点有十分钟空档。'},
+{t:'nar', x:'去广播室，要路过男生宿舍。走廊里有人拿老梗打趣：'},
+{t:'say', c:'song', p:'laugh', x:'听、听说嘉豪的柜子，一打开就发金光。他藏了个宝贝，谁都不许碰。'},
+{t:'say', c:'likou', p:'laugh', x:'他那是藏零食。走了。'},
+{t:'bg', img:'gaowan-cheerleader'},
+{t:'nar', x:'体育馆。空无一人的球场中央，拉拉队长高玩对着空看台，一遍一遍做着加油动作。'},
+{t:'say', c:'gaowan', p:'laugh', x:'里扣——加油！里扣——最棒！'},
+{t:'say', c:'gaowan', p:'smile', x:'呀，你们来了。来看我训练吗？我可是队长。'},
+{t:'say', c:'gaowan', p:'signature', x:'我们拉拉队的口号今年改了，是秦老师教的中文口号。来，跟我喊一遍：旗开得胜，马到成功！'},
+{t:'nar', x:'看台上的「学生」们齐刷刷地转过头来。他们起步的时候——全是右脚。'},
+{t:'choice', o:[
+  {x:'跟着喊：旗开得胜，马到成功', add:{assim:1}, goto:'ch5_cheer'},
+  {x:'装听不见，拉着里扣走开', goto:'ch5_cheer'},
+]},
+{t:'label', id:'ch5_cheer'},
+{t:'say', c:'gaowan', p:'smile', x:'里扣，你也喊嘛。你嗓门大，喊起来肯定好听。'},
+{t:'say', c:'likou', p:'lookback', x:'……我嗓子不舒服。'},
+{t:'say', c:'gaowan', p:'teary', x:'你每次都这样。你就不能……多看我一眼吗。'},
+{t:'say', c:'xiwen', p:'stand', x:'（她看里扣的眼神，是真的。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（假货，也保留了爱吗……）'},
+{t:'nar', x:'那天夜里，我们定下了计划：凌晨一点，空档十分钟，夜闯广播室。'},
+{t:'jump', to:'ch6'},
+
+/* ---------- 第六章　第一次营救（最低点） ---------- */
+{t:'label', id:'ch6'},
+{t:'chapter', id:'ch6'},
+{t:'bg', img:'qinshihuang-hallway-end', cls:'dim'},
+{t:'bgm', track:'explore'},
+{t:'nar', x:'凌晨零点五十分。广播室所在的楼层。'},
+{t:'say', c:'ajian', p:'bitter', x:'（从阴影里闪出来）一点整，值班的去校长室汇报。十分钟。就十分钟。'},
+{t:'say', c:'likou', p:'signature', x:'我打头。吸蚊中间。宋屙博，你断后——别抖，你抖得我都紧张了。'},
+{t:'say', c:'song', p:'sad', x:'我、我尽量……'},
+{t:'bgm', track:'broadcast'},
+{t:'nar', x:'一点整。广播室的门锁，咔哒一声，自己弹开了。'},
+{t:'nar', x:'里面黑着。话筒的红灯，一闪一闪。'},
+{t:'say', c:'xiwen', p:'stand', x:'哋哋？哋哋你在里面吗？'},
+{t:'nar', x:'没有回答。'},
+{t:'bgm', track:'none'},
+{t:'bg', img:null},
+{t:'nar', x:'然后，灯全灭了。'},
+{t:'nar', x:'走廊的灯。广播室的灯。应急灯。一起灭了。'},
+{t:'say', c:'pa', x:'呵……呵呵……呵呵呵……'},
+{t:'nar', x:'黑暗里，先传来的，是笑声。'},
+{t:'nar', x:'那个笑声的调子——和上课铃，一模一样。'},
+{t:'say', c:'likou', p:'lookback', x:'不对！是局！吸蚊，退——'},
+{t:'bgm', track:'chase'},
+{t:'nar', x:'有什么东西，从广播室里，直直地冲着我来了。'},
+{t:'nar', x:'很快。快得只剩下一阵风。'},
+{t:'bg', img:'likou-blocking-door'},
+{t:'nar', x:'里扣挡在了我前面。'},
+{t:'nar', x:'全校最壮的人，像一堵墙一样立在走廊中央，张开双臂。'},
+{t:'nar', x:'把那一下，全吃了。'},
+{t:'say', c:'likou', p:'cry', x:'跑——！！'},
+{t:'say', c:'likou', p:'cry', x:'别回头！跑！！'},
+{t:'bgm', track:'none'},
+{t:'nar', x:'我被宋屙博和阿健拖着往后退。'},
+{t:'nar', x:'身后，再没有声音了。'},
+{t:'bg', img:'likou-gentle-giant'},
+{t:'bgm', track:'title'},
+{t:'nar', x:'我忽然想起，刚认识里扣那天。'},
+{t:'nar', x:'他在体育馆里单手搬一摞体操垫，搬得轻轻松松，却冲我们不好意思地笑。'},
+{t:'say', c:'likou', p:'smile', x:'力气大有什么用。能护住人，才有用。'},
+{t:'nar', x:'他做到了。'},
+{t:'bg', img:'qinshihuang-hallway-end', cls:'dim'},
+{t:'bgm', track:'tension'},
+{t:'nar', x:'撤退的路上，一个「学生」从楼梯口迎上来，满脸关切。'},
+{t:'say', c:'figure', x:'这边！跟我来！前面有个房间，没有窗户，最安全，我带你们躲进去！'},
+{t:'say', c:'song', p:'sad', x:'不、不去……'},
+{t:'say', c:'song', p:'sad', x:'手册上写了……没答应去没有窗户的房间，就还有救……我不去！打死我也不去！'},
+{t:'nar', x:'宋屙博怂归怂，抱着栏杆，死活不撒手。'},
+{t:'nar', x:'那个人影盯着我们看了三秒，转身，走进了黑暗里。走的时候，先迈的右脚。'},
+{t:'nar', x:'后来我们才知道，那间「没有窗户的房间」，进去的人，没再出来过。'},
+{t:'bg', img:'gaowan-cheerleader', cls:'dim'},
+{t:'bgm', track:'none'},
+{t:'nar', x:'那天夜里很晚，空体育馆里，站着一个人。'},
+{t:'nar', x:'高玩的彩球，掉在地上。她站在球场中央，站了很久很久。'},
+{t:'nar', x:'没有人敢过去。'},
+{t:'jump', to:'ch7'},
+
+/* ---------- 第七章　谁都咬 ---------- */
+{t:'label', id:'ch7'},
+{t:'chapter', id:'ch7'},
+{t:'bg', img:'gaowan-darkened'},
+{t:'bgm', track:'tension'},
+{t:'nar', x:'里扣没了之后，高玩疯了。'},
+{t:'nar', x:'她还是穿着拉拉队服，彩球丢了一个。她在学校里游荡，见谁咬谁。'},
+{t:'nar', x:'假货被她撕过。秦始皇的人被她打过。有一回，她差点伤到我。'},
+{t:'nar', x:'她不帮任何人。她的疯，把这所学校的秩序，搅成了一锅粥。'},
+{t:'bg', img:'jiuge-flashlight-return'},
+{t:'bgm', track:'explore'},
+{t:'nar', x:'楼梯间，一束手电光晃过来。'},
+{t:'say', c:'jiuge', p:'laugh', x:'哎哟我的妈，可算找着你们了。吸蚊你这头发，又跟被狗啃了似的。'},
+{t:'say', c:'xiwen', p:'stand', x:'九哥？先别动。验一下。'},
+{t:'say', c:'xiwen', p:'stand', x:'第一句先损我——过了。我小名叫什么？'},
+{t:'say', c:'jiuge', p:'smile', x:'蚊子。全校就你，夏天连蚊子都不咬，因为你比蚊子还能吸——吸臭豆腐的味儿。'},
+{t:'say', c:'xiwen', p:'caught', x:'（臭豆腐……她知道。是真的。）'},
+{t:'say', c:'jiuge', p:'signature', x:'验完了？验完走了。我刚才在器材柜那层，看见广播室的灯亮着。'},
+{t:'nar', x:'十分钟后，九哥又走散了。'},
+{t:'nar', x:'半小时后，她从食堂后门冒了出来。'},
+{t:'bg', img:'jiuge-verification-again-v2'},
+{t:'say', c:'jiuge', p:'sad', x:'……怎么又验我。'},
+{t:'say', c:'xiwen', p:'stand', x:'流程。流程还是要走的。'},
+{t:'say', c:'jiuge', p:'laugh', x:'行行行。蚊子，臭豆腐，损你——全套服务，满意了吧？'},
+{t:'nar', x:'每次都是真的。每次。'},
+{t:'bg', img:'qinshihuang-hallway-end'},
+{t:'bgm', track:'tension'},
+{t:'nar', x:'走廊尽头，秦始皇站在那里，像一直在等我。'},
+{t:'say', c:'qin', p:'sad', x:'里扣的事，我听说了。节哀。'},
+{t:'say', c:'qin', p:'smile', x:'你们啊，就是不听手册的。手册要是背熟了，何至于此。'},
+{t:'say', c:'qin', p:'smile', x:'我的文化课，下一节讲《出师表》。你要是来听，哋哋的事，说不定就有转机。'},
+{t:'choice', o:[
+  {x:'沉默以对', goto:'ch7_suspect'},
+  {x:'顺着她说：你的课，讲得确实好', add:{assim:1}, goto:'ch7_suspect'},
+]},
+{t:'label', id:'ch7_suspect'},
+{t:'say', c:'xiwen', p:'stand', x:'（我看着她走远，忽然想通了几件事。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（这一夜，她每次「过检」，都是满分。损人、外号、旧事，一条不差。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（满分得，不像活人。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（还有，她从来不看手册。规则张口就来。第二章卖子子那一句，时机巧得，像安排好的。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（食堂那次，她一口东西都没吃。这个世界的人吃饭，先喝三口汤。）'},
+{t:'say', c:'xiwen', p:'caught', x:'（写规则的人，考这份卷子——当然满分。）'},
+{t:'bg', img:'gaowan-darkened'},
+{t:'bgm', track:'chase'},
+{t:'nar', x:'走廊拐角，高玩堵住了路。'},
+{t:'say', c:'gaowan', p:'teary', x:'里扣呢……里扣去哪了……你们把他弄哪去了……'},
+{t:'choice', o:[
+  {x:'立刻逃跑', goto:'ch7_run'},
+  {x:'跟她提里扣', goto:'ch7_talk'},
+]},
+{t:'label', id:'ch7_talk'},
+{t:'say', c:'xiwen', p:'stand', x:'高玩。里扣最后喊的是让我跑。他护住了我们。'},
+{t:'say', c:'gaowan', p:'teary', x:'他……他就是那样的人……'},
+{t:'say', c:'gaowan', p:'teary', x:'那个女人……每天凌晨一点，去广播室「上课」。一个人。她以为我疯了，什么都当着我面说。'},
+{t:'say', c:'gaowan', p:'teary', x:'你们……替他报仇。'},
+{t:'nar', x:'她哭了一会儿，又忽然龇起牙，跑开了。'},
+{t:'jump', to:'ch7_merge'},
+{t:'label', id:'ch7_run'},
+{t:'nar', x:'我转身就跑。她在后面追，彩球的穗子哗啦哗啦响。'},
+{t:'nar', x:'两条走廊。我慌不择路，撞开一扇器材柜的门，钻了进去——'},
+{t:'say', c:'jiuge', p:'signature', x:'嘘——是我。别出声。'},
+{t:'say', c:'jiuge', p:'signature', x:'我在这柜子里躲了半宿，听了个满耳。那个秦始皇，每天凌晨一点，一个人去广播室「上课」。'},
+{t:'say', c:'jiuge', p:'smile', x:'窗户，就那十分钟。'},
+{t:'label', id:'ch7_merge'},
+{t:'bgm', track:'explore'},
+{t:'nar', x:'情报对上了。'},
+{t:'nar', x:'第二次营救的时间窗，定在凌晨一点——秦始皇去广播室「上课」之前，她离校「巡视」的那段时间。'},
+{t:'nar', x:'这一次，只许成功。'},
+{t:'jump', to:'ch8'},
+
+/* ---------- 第八章　顶住那扇门 ---------- */
+{t:'label', id:'ch8'},
+{t:'chapter', id:'ch8'},
+{t:'bg', img:'didi-broadcast-room', cls:'dim'},
+{t:'bgm', track:'broadcast'},
+{t:'nar', x:'凌晨一点前。广播室门口。'},
+{t:'nar', x:'计划很简单：我进去带哋哋出来。但这扇门，被这个世界「往回推」——必须有人在外面，死死顶住它。'},
+{t:'say', c:'song', p:'sad', x:'我、我来吧。'},
+{t:'say', c:'xiwen', p:'caught', x:'宋屙博？'},
+{t:'say', c:'song', p:'sad', x:'我跑得慢，力气小，脑子也不好使。我就……就剩这把骨头，还能顶个门。'},
+{t:'choice', o:[
+  {x:'直接行动，没时间了', goto:'ch8_go'},
+  {x:'先安抚宋屙博两句', goto:'ch8_calm'},
+]},
+{t:'label', id:'ch8_calm'},
+{t:'say', c:'xiwen', p:'stand', x:'宋屙博。你要是顶不住，就跑，听见没有？别硬撑。'},
+{t:'say', c:'song', p:'sad', x:'你、你别说了……你越说我越想哭……'},
+{t:'label', id:'ch8_go'},
+{t:'bg', img:'song-ebo-brave-door'},
+{t:'bgm', track:'tension'},
+{t:'nar', x:'门，开始往回推了。'},
+{t:'nar', x:'宋屙博用后背死死顶住门板。他的腿抖成筛子，眼泪鼻涕糊了一脸。'},
+{t:'say', c:'song', p:'sad', x:'我不行我不行我不行……'},
+{t:'say', c:'song', p:'sad', x:'我不行——但我不让！！'},
+{t:'nar', x:'一步，都没让。'},
+{t:'bg', img:'didi-broadcast-room'},
+{t:'bgm', track:'broadcast'},
+{t:'nar', x:'广播室里。设备间的小门后面，传来熟悉的声音——'},
+{t:'say', c:'didi', p:'glare', x:'姐！！你可来了！！'},
+{t:'say', c:'didi', p:'glare', x:'我告状！她逼我背《出师表》！背不出来不给饭！还让我对着话筒喊你，喊得不对就重录！'},
+{t:'say', c:'xiwen', p:'laugh', x:'（是他。百分之百是他。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（手册第 11 条：真正的哋哋，见到我第一件事——告状。）'},
+{t:'choice', o:[
+  {x:'背一句《出师表》给他壮胆', add:{assim:1}, goto:'ch8_out'},
+  {x:'先出去再说', goto:'ch8_out'},
+]},
+{t:'label', id:'ch8_out'},
+{t:'say', c:'didi', p:'guard', x:'姐，我被关着的时候，偷听到好多。她每晚在广播室上「大课」，给全校洗脑。'},
+{t:'say', c:'didi', p:'glare', x:'校门也是她管的。她说过：铃响三遍，门才认人。前两遍，是吓唬人的。'},
+{t:'say', c:'didi', p:'guard', x:'还有——她最怕的，是「不按她的规矩来」的东西。我记在本子上了，都记着呢！'},
+{t:'bgm', track:'broadcast'},
+{t:'say', c:'pa', x:'滋——滋滋——'},
+{t:'say', c:'pa', x:'吸蚊同学。你今晚的表现，老师非常满意。你是个好孩子。'},
+{t:'say', c:'xiwen', p:'caught', x:'（手册第 3 条：本手册不会骗你。本手册如果开始夸你——）'},
+{t:'say', c:'xiwen', p:'stand', x:'（——那不是本手册。）'},
+{t:'nar', x:'我翻开手册。果然，最后一页的字迹，比昨天新了。有人「更新」了它。'},
+{t:'nar', x:'我把那一页，撕了。'},
+{t:'nar', x:'第 7 条和第 14 条的印刷，本来就比别的条新一点。我早该想到的。'},
+{t:'say', c:'pa', x:'……找到你了。'},
+{t:'bgm', track:'chase'},
+{t:'nar', x:'广播里的声音，不装了。'},
+{t:'jump', to:'ch9'},
+
+/* ---------- 第九章　校门口（终局分流） ---------- */
+{t:'label', id:'ch9'},
+{t:'chapter', id:'ch9'},
+{t:'bg', img:'qinshihuang-auditorium'},
+{t:'bgm', track:'chase'},
+{t:'say', c:'qin', p:'signature', x:'吸蚊。跑什么呢。'},
+{t:'say', c:'qin', p:'smile', x:'我这一夜，待你不薄吧？手册是我写的，路是我铺的，连子子，都是我亲手卖给你立威的。'},
+{t:'say', c:'qin', p:'laugh', x:'我做这一切，就为一件事——让中华文化，渗透进这所美国学校。广播里放《出师表》，食堂里上红烧肉，拉拉队喊中文口号。'},
+{t:'say', c:'qin', p:'signature', x:'多好的事业。你和你弟弟，是我最成功的两个学生。留下来，帮我。'},
+{t:'say', c:'xiwen', p:'stand', x:'你做梦。'},
+{t:'say', c:'didi', p:'glare', x:'姐，她废话好多。我们跑吧。'},
+{t:'nar', x:'追杀开始了。走廊在身后一节一节地熄灯。'},
+{t:'nar', x:'前面是岔口：一条通向校门口，一条路过男生宿舍。'},
+{t:'nar', x:'而校长室的门，就在右手边，半开着——门牌上的字，是正的。'},
+{t:'choice', o:[
+  {x:'直奔校门口', goto:'ch9_gate'},
+  {x:'去校长室避一避（手册第 14 条）', goto:'ch9_office'},
+  {x:'躲进男生宿舍', goto:'ch9_dorm'},
+]},
+{t:'label', id:'ch9_office'},
+{t:'bg', img:'qinshihuang-principal-office'},
+{t:'bgm', track:'none'},
+{t:'nar', x:'校长室。'},
+{t:'nar', x:'我推门进去的时候，最后看了一眼门牌。'},
+{t:'nar', x:'全校的门牌，字都是反的。只有这块，是正的。'},
+{t:'nar', x:'——她的地盘，不受这个世界的规矩管。因为规矩，就是她定的。'},
+{t:'say', c:'qin', p:'smile', x:'欢迎来到，全校最安全的地方。'},
+{t:'nar', x:'门，在我身后，轻轻地合上了。'},
+{t:'jump', to:'end_bad_scene'},
+{t:'label', id:'ch9_dorm'},
+{t:'bg', img:'xiwen-gauntlet-dorm'},
+{t:'bgm', track:'tension'},
+{t:'nar', x:'男生宿舍。我和哋哋挤进一个敞开的柜子，屏住呼吸。'},
+{t:'say', c:'didi', p:'guard', x:'（小声）姐，你手底下有个硬东西。硌着我了。'},
+{t:'nar', x:'我伸手一摸——'},
+{t:'nar', x:'金属的。凉的。一只手套。'},
+{t:'nar', x:'手套上，镶着六颗宝石。在黑暗里，微微发着光。'},
+{t:'say', c:'xiwen', p:'caught', x:'（嘉豪的柜子……一打开就发金光……）'},
+{t:'say', c:'xiwen', p:'smug', x:'（原来他藏的宝贝，是这个。）'},
+{t:'nar', x:'宿舍的门，被推开了。'},
+{t:'say', c:'qin', p:'signature', x:'找到——'},
+{t:'nar', x:'我把手套戴上，在她说完那句话之前——'},
+{t:'nar', x:'打了个响指。'},
+{t:'bgm', track:'none'},
+{t:'bg', img:null},
+{t:'nar', x:'啪。'},
+{t:'nar', x:'世界，白了。'},
+{t:'if', flagMin:{assim:3}, to:'end_hidden_scene', elseTo:'end_true_scene'},
+{t:'label', id:'ch9_gate'},
+{t:'bg', img:'xiwen-school-gate'},
+{t:'bgm', track:'chase'},
+{t:'nar', x:'校门口。校门紧闭。'},
+{t:'say', c:'pa', x:'当——（第一遍放学铃）'},
+{t:'nar', x:'侧门的小路上，站着一个「学生」，冲我们拼命招手。'},
+{t:'say', c:'figure', x:'这边！跟我走！小路能出去，快！'},
+{t:'say', c:'xiwen', p:'stand', x:'（手册第 12 条。分不清的时候，把问题推给对方。）'},
+{t:'say', c:'xiwen', p:'stand', x:'喂！你跟我们走，还是留在这儿？'},
+{t:'say', c:'figure', x:'我、我留下给你们断后！你们快跟我——不，你们快走小路！'},
+{t:'say', c:'xiwen', p:'caught', x:'（他想让我们「留下来」的心思，写在脸上了。）'},
+{t:'choice', o:[
+  {x:'等第三遍铃，冲出校门', goto:'ch9_bell'},
+  {x:'跟上招手的人影', goto:'ch9_figure'},
+]},
+{t:'label', id:'ch9_figure'},
+{t:'bgm', track:'none'},
+{t:'nar', x:'小路的尽头，是一间屋子。'},
+{t:'nar', x:'没有窗户。'},
+{t:'say', c:'xiwen', p:'stand', x:'（手册第 2 条：只要你还没答应跟他去没有窗户的房间，就还有救。）'},
+{t:'say', c:'xiwen', p:'caught', x:'（……我答应了。）'},
+{t:'nar', x:'门，在我身后，轻轻地合上了。'},
+{t:'jump', to:'end_bad_scene'},
+{t:'label', id:'ch9_bell'},
+{t:'say', c:'pa', x:'当——（第二遍放学铃）'},
+{t:'say', c:'didi', p:'guard', x:'姐，拉紧我。'},
+{t:'say', c:'pa', x:'当——（第三遍放学铃）'},
+{t:'bgm', track:'none'},
+{t:'nar', x:'我们冲了出去。'},
+{t:'if', flagMin:{assim:3}, to:'end_hidden_scene', elseTo:'end_normal_scene'},
+
+/* ---------- 结局场景 ---------- */
+{t:'label', id:'end_true_scene'},
+{t:'bg', img:'xiwen-school-gate', cls:'dawn'},
+{t:'bgm', track:'title'},
+{t:'nar', x:'清晨。真正的校门口。'},
+{t:'nar', x:'一切都恢复了。招牌上的字，正过来了。钟表，顺时针走了。'},
+{t:'say', c:'likou', p:'laugh', x:'哎？我怎么在这儿？我记得我做了个好长的梦，梦见我可英勇了。'},
+{t:'say', c:'gaowan', p:'laugh', x:'里扣！你醒啦！我给你带了早餐，排队买的，排了好久呢！'},
+{t:'say', c:'tang', p:'laugh', x:'神了！昨晚的梦，魔了，太魔了！我梦见我自己说话跟念课文似的！'},
+{t:'say', c:'jiuge', p:'laugh', x:'蚊子，你弟弟呢？哦在呢。一家人整整齐齐。'},
+{t:'say', c:'didi', p:'guard', x:'姐，我的小本本上，多了一页字。不是我写的。'},
+{t:'nar', x:'那一页上，是一行陌生的字：'},
+{t:'nar', x:'「渗透失败。此校学生，意志过于坚定。下学期，卷土重来。」'},
+{t:'say', c:'didi', p:'glare', x:'哼。想得美。下学期，我还记。'},
+{t:'end', id:'true', title:'真结局《响指》', img:'xiwen-gauntlet-dorm', x:'一个响指，世界复原。\n假货变回了真人，里扣也回来了，全员团圆。\n只有哋哋的小本本上，多了一页不是他写的字。'},
+{t:'label', id:'end_normal_scene'},
+{t:'bg', img:'xiwen-school-gate', cls:'dawn'},
+{t:'bgm', track:'title'},
+{t:'nar', x:'我们冲出了校门。'},
+{t:'nar', x:'身后的学校还亮着灯。一扇窗户后面，站着一个人影，看着我们。'},
+{t:'say', c:'didi', p:'guard', x:'姐，她还在里面。'},
+{t:'say', c:'xiwen', p:'stand', x:'我知道。'},
+{t:'say', c:'xiwen', p:'smug', x:'但这一夜，是我们赢了。走，回家。哥带你吃臭豆腐——姐请客。'},
+{t:'end', id:'normal', title:'普通结局《放学》', img:'xiwen-school-gate', x:'第三遍铃响，姐弟逃出了颠倒高校。\n哋哋救回来了。但身后的学校还亮着灯——\n秦始皇和她的颠倒世界，还在。'},
+{t:'label', id:'end_bad_scene'},
+{t:'bg', img:'xiwen-handbook-gate-badend'},
+{t:'bgm', track:'title'},
+{t:'nar', x:'第二天。清晨。校门口。'},
+{t:'nar', x:'我站在校门口，怀里抱着一摞《学生手册》，笑容标准。'},
+{t:'nar', x:'新生们正排着队，走进这所学校。'},
+{t:'say', c:'xiwen', p:'stand', x:'欢迎来到本校。'},
+{t:'say', c:'xiwen', p:'stand', x:'请仔细阅读以下守则，并严格遵守。祝你度过愉快的校园生活。'},
+{t:'end', id:'bad', title:'坏结局《留校》', img:'xiwen-handbook-gate-badend', x:'她没能走出那所学校。\n第二天清晨，她站在校门口，笑容标准，\n开始给新入学的学生，发《学生手册》。'},
+{t:'label', id:'end_hidden_scene'},
+{t:'bg', img:'xiwen-school-gate', cls:'dawn'},
+{t:'bgm', track:'title'},
+{t:'nar', x:'世界，是恢复了。'},
+{t:'nar', x:'可是回到主世界的第二天，吸蚊变了。'},
+{t:'nar', x:'她在学校操场上，拉起全班同学，列队站好。'},
+{t:'say', c:'xiwen', p:'smug', x:'全体都有——中文早操，现在开始！一二三四，拱手礼！'},
+{t:'say', c:'didi', p:'glare', x:'姐？你什么时候学会的这个……'},
+{t:'say', c:'xiwen', p:'smug', x:'入乡随俗。旗开得胜。马到成功。陛下——啊不，老师圣明。'},
+{t:'nar', x:'同学们排着队，齐刷刷地拱手：陛下圣明——'},
+{t:'nar', x:'远在颠倒世界的秦始皇，欣慰地点了点头。'},
+{t:'nar', x:'渗透，成功了。'},
+{t:'end', id:'hidden', title:'隐藏结局《渗透成功》', portrait:'xiwen-smug.png', x:'世界恢复了，但吸蚊被同化过头了。\n回到主世界，她开始在学校推行中文早操和拱手礼。\n秦始皇的事业，后继有人。'},
+];
+</script>
+</body>
+</html>
