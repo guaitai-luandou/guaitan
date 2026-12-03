@@ -130,6 +130,44 @@
   #chapCard.on { opacity:1; }
   #chapCard .cn { color:#e8ddc0; font-size:27px; font-weight:700; letter-spacing:5px; text-shadow:0 0 18px rgba(0,0,0,.9), 0 2px 0 #000; }
   #chapCard .cs { color:#9d94c4; font-size:13px; letter-spacing:3px; margin-top:8px; text-shadow:0 1px 4px #000; }
+  /* ---------- v3：限时 / 追击 / 死亡 / 挑战 / 收集 ---------- */
+  #timerBarWrap { margin-bottom:4px; }
+  #timerLabel { color:#ffb3ab; font-size:14px; font-weight:700; text-align:center; margin-bottom:6px; letter-spacing:2px; text-shadow:0 1px 4px #000; }
+  #timerTrack { height:8px; border-radius:99px; background:rgba(255,255,255,.15); overflow:hidden; }
+  #timerFill { height:100%; width:100%; background:linear-gradient(90deg,#c33,#e8a13a); }
+  #chaseBar { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(27% + 10px); z-index:35; display:none;
+              align-items:center; gap:10px; background:rgba(10,6,18,.8); border:1.5px solid rgba(195,51,51,.55); border-radius:999px;
+              padding:7px 16px; color:#e8e2f2; font-size:13.5px; white-space:nowrap; pointer-events:none; }
+  #chaseBar.on { display:flex; }
+  #chasePips { color:#e8a13a; letter-spacing:3px; font-size:15px; }
+  #chaseBar.danger { border-color:#ff2222; animation:chasePulse .5s infinite alternate; }
+  #chaseBar.danger #chasePips { color:#ff5544; }
+  @keyframes chasePulse { from{ box-shadow:0 0 0 rgba(255,0,0,0);} to{ box-shadow:0 0 22px rgba(255,0,0,.55);} }
+  #deathScreen { background:linear-gradient(180deg,#0a0508 0%,#240a10 55%,#050308 100%); text-align:center; }
+  #deathScreen h2 { color:#e0483e; font-size:27px; letter-spacing:4px; margin-bottom:16px; }
+  #deathCause { color:#efeaf6; font-size:16.5px; line-height:1.85; max-width:400px; margin-bottom:12px; white-space:pre-line; }
+  #deathCount { color:#9d94c4; font-size:13.5px; margin-bottom:26px; }
+  .slotRow .sx2 { color:#d9d2ee; font-size:13.5px; margin-top:5px; line-height:1.65; white-space:pre-line; }
+  .atag { color:#c9a227; font-size:12px; border:1px solid rgba(201,162,39,.6); border-radius:99px; padding:1px 8px; white-space:nowrap; }
+  #pagesPanel, #archivePanel, #epiloguePanel, #challengePanel { justify-content:flex-start; padding-top:calc(30px + env(safe-area-inset-top)); }
+  #pagesGrid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; width:100%; max-width:400px; margin-bottom:16px; }
+  #archiveList, #epilogueList { display:flex; flex-direction:column; gap:11px; width:100%; max-width:400px; }
+  .paperBlock { background:linear-gradient(180deg,#ddd3b8,#cfc29f); color:#241c10; border-radius:6px; padding:18px; width:100%; max-width:400px;
+                font-size:14px; line-height:1.8; white-space:pre-line; margin-bottom:14px; text-align:left; }
+  .paperBlock .pbT { color:#7a1622; font-weight:800; font-size:15.5px; margin-bottom:8px; }
+  #chScene { color:#efeaf6; font-size:16.5px; line-height:1.8; background:rgba(255,255,255,.06); border:1.5px solid rgba(255,255,255,.15);
+             border-radius:14px; padding:16px; width:100%; max-width:400px; margin-bottom:14px; white-space:pre-line; }
+  #chProg { color:#9d94c4; font-size:13.5px; margin-bottom:10px; }
+  #chTimerWrap { width:100%; max-width:400px; height:8px; border-radius:99px; background:rgba(255,255,255,.15); overflow:hidden; margin-bottom:14px; }
+  #chTimerFill { height:100%; width:100%; background:linear-gradient(90deg,#c33,#e8a13a); }
+  #chOpts { display:flex; flex-direction:column; gap:11px; width:100%; max-width:400px; }
+  #chOpts .choiceBtn:disabled { opacity:.55; }
+  #chFeedback { width:100%; max-width:400px; margin-top:16px; background:rgba(201,162,39,.1); border:1.5px solid rgba(201,162,39,.5);
+                border-radius:14px; padding:14px 16px; }
+  #chFbText { color:#efeaf6; font-size:15px; line-height:1.75; white-space:pre-line; margin-bottom:12px; }
+  #chGradeText { color:#c9a227; font-size:30px; font-weight:800; letter-spacing:2px; margin:8px 0; text-align:center; }
+  #chScoreText, #chCommentText, #chBest, #chBest2 { color:#efeaf6; text-align:center; line-height:1.8; }
+  #chCommentText { color:#d9d2ee; font-size:15px; max-width:400px; margin-bottom:14px; }
 </style>
 </head>
 <body>
@@ -153,7 +191,8 @@
     <div id="nextHint">▼</div>
   </div>
 
-  <div id="choices"></div>
+    <div id="chaseBar"><span>追击距离</span><span id="chasePips"></span><span id="chaseDistText"></span></div>
+<div id="choices"></div>
   <div id="chapCard"><div class="cn"></div><div class="cs"></div></div>
 
   <div class="overlay on" id="titleScreen">
@@ -165,6 +204,9 @@
     <button class="bigBtn ghost" id="btnChapters">章节回放</button>
     <button class="bigBtn ghost" id="btnGallery">结局图鉴</button>
     <button class="bigBtn ghost" id="btnLoadTitle">读取存档</button>
+      <button class="bigBtn ghost" id="btnChallenge">验人挑战</button>
+      <button class="bigBtn ghost" id="btnPages">收集图鉴</button>
+      <button class="bigBtn ghost" id="btnArchive">人物档案</button>
     <div id="endingsInfo"></div>
   </div>
 
@@ -191,7 +233,7 @@
 
   <div class="overlay" id="chapterPanel">
     <h2>章节回放</h2>
-    <div class="ptip">通关任意结局后解锁。可从到过的章节开头重玩，刷分支、集结局。</div>
+    <div class="ptip">通关任意结局后解锁主线回放；幕间支线到达对应章节后陆续解锁（《她的课》需通关任意结局）。</div>
     <div id="chapterList"></div>
     <button class="bigBtn ghost" id="btnChapterClose" style="margin-top:20px;">返回</button>
   </div>
@@ -200,7 +242,8 @@
     <h2>结局图鉴</h2>
     <div class="ptip" id="galleryTip"></div>
     <div id="galleryGrid"></div>
-    <button class="bigBtn ghost" id="btnGalleryClose" style="margin-top:20px;">返回</button>
+          <button class="bigBtn" id="btnEpilogue" style="display:none;">结局后记</button>
+<button class="bigBtn ghost" id="btnGalleryClose" style="margin-top:20px;">返回</button>
   </div>
 
   <div class="overlay" id="menuPanel">
@@ -211,7 +254,9 @@
       <button class="slotRow" id="mLoad"><div><div class="st">📂 读档</div><div class="sm">读取手动槽 / 自动存档</div></div></button>
       <button class="slotRow" id="mBackup"><div><div class="st">↩ 回到上个选项</div><div class="sm">认错了没关系，还没走远就能退回去</div></div></button>
       <button class="slotRow" id="mBook"><div><div class="st">📖 学生手册</div><div class="sm">翻看《学生手册》14 条</div></div></button>
-      <button class="slotRow" id="mTitle"><div><div class="st">🏠 回到标题</div><div class="sm">当前进度可从自动存档继续</div></div></button>
+            <button class="slotRow" id="mPages"><div><div class="st">收集图鉴</div><div class="sm">课表页拼图</div></div></button>
+      <button class="slotRow" id="mArchive"><div><div class="st">人物档案</div><div class="sm">双版档案：表面 / 真相</div></div></button>
+<button class="slotRow" id="mTitle"><div><div class="st">🏠 回到标题</div><div class="sm">当前进度可从自动存档继续</div></div></button>
     </div>
     <button class="bigBtn ghost" id="btnMenuClose" style="margin-top:20px;">关闭</button>
   </div>
@@ -226,7 +271,74 @@
     <button id="hbClose">合上手册</button>
   </div>
 
-  <div id="toast"></div>
+    <!-- 死亡画面（v3） -->
+  <div class="overlay" id="deathScreen">
+    <h2>—— 你被留下了 ——</h2>
+    <div id="deathCause"></div>
+    <div id="deathCount"></div>
+    <button class="bigBtn" id="btnDeathRetry">回到上个选项</button>
+    <button class="bigBtn ghost" id="btnDeathAuto">读自动存档</button>
+    <button class="bigBtn ghost" id="btnDeathTitle">回到标题</button>
+  </div>
+
+  <!-- 收集图鉴（v3） -->
+  <div class="overlay" id="pagesPanel">
+    <h2>收集图鉴 · 课表页</h2>
+    <div class="ptip" id="pagesTip"></div>
+    <div id="pagesGrid"></div>
+    <div id="pagesFull" style="display:none; width:100%; max-width:400px;">
+      <div class="paperBlock"><div class="pbT">完整课表</div><span id="pagesFullText"></span></div>
+      <div class="paperBlock"><div class="pbT">结业标准</div><span id="pagesStdText"></span></div>
+    </div>
+    <button class="bigBtn ghost" id="btnPagesClose">关闭</button>
+  </div>
+
+  <!-- 人物档案（v3） -->
+  <div class="overlay" id="archivePanel">
+    <h2>人物档案</h2>
+    <div class="ptip">遇到的人解锁表面档案；主线揭晓真相后，档案自动更新为真相版。</div>
+    <div id="archiveList"></div>
+    <button class="bigBtn ghost" id="btnArchiveClose">关闭</button>
+  </div>
+
+  <!-- 结局后记（v3） -->
+  <div class="overlay" id="epiloguePanel">
+    <h2>结局后记</h2>
+    <div class="ptip">真结局《响指》之后——每个人的下落。</div>
+    <button class="bigBtn" id="btnEpiPlay">▶ 里扣重逢 · 尾声</button>
+    <div id="epilogueList"></div>
+    <button class="bigBtn ghost" id="btnEpilogueClose">关闭</button>
+  </div>
+
+  <!-- 验人挑战（v3） -->
+  <div class="overlay" id="challengePanel">
+    <h2>验人挑战</h2>
+    <div id="chIntro">
+      <div class="ptip" style="max-width:400px; line-height:1.9;">这所学校的规则，你背熟了吗？<br>十道题。真假，就在一念之间。<br>——秦始皇（题库提供）</div>
+      <div class="ptip" id="chBest"></div>
+      <button class="bigBtn" id="chStart">开始考试</button>
+      <button class="bigBtn ghost" id="chClose">关闭</button>
+    </div>
+    <div id="chQuiz" style="display:none; width:100%; max-width:400px; display:none; flex-direction:column; align-items:center;">
+      <div id="chProg"></div>
+      <div id="chTimerWrap"><div id="chTimerFill"></div></div>
+      <div id="chScene"></div>
+      <div id="chOpts"></div>
+      <div id="chFeedback" style="display:none;">
+        <div id="chFbText"></div>
+        <button class="bigBtn" id="chNext">下一题</button>
+      </div>
+    </div>
+    <div id="chResult" style="display:none; width:100%; max-width:400px; flex-direction:column; align-items:center;">
+      <div id="chScoreText"></div>
+      <div id="chGradeText"></div>
+      <div id="chCommentText"></div>
+      <div class="ptip" id="chBest2"></div>
+      <button class="bigBtn" id="chAgain">再考一次</button>
+      <button class="bigBtn ghost" id="chClose2">关闭</button>
+    </div>
+  </div>
+<div id="toast"></div>
 </div>
 
 <script>
@@ -246,6 +358,12 @@ const CHARS = {
   tang:  { name:'糖饼',   color:'#a08c3e', img:'tangbing' },
   pa:    { name:'广播',   color:'#3d3d55' },
   figure:{ name:'人影',   color:'#444455' },
+  guizhong:{ name:'柜中人', color:'#4a4458' },
+  guanli:{ name:'管理员', color:'#5a5148' },
+  siji:  { name:'司机',   color:'#3d3d55' },
+  dafan: { name:'打饭的', color:'#6a5a3a' },
+  zhong: { name:'众声',   color:'#333344' },
+  note:  { name:'纸条',   color:'#8a7a4a' },
 };
 /* 动物语参数（沿用 galgame 分人设声线；整体压暗在 syllable 里统一处理） */
 const VOICES = {
@@ -263,6 +381,12 @@ const VOICES = {
   tang:  { base:150, wander:0.7, dur:0.060, wave:'square'   },
   pa:    { base:110, wander:0.4, dur:0.110, wave:'sawtooth' },
   figure:{ base:130, wander:0.8, dur:0.100, wave:'triangle' },
+  guizhong:{ base:140, wander:0.8, dur:0.105, wave:'triangle' },
+  guanli:{ base:105, wander:0.5, dur:0.115, wave:'sawtooth' },
+  siji:  { base:125, wander:0.6, dur:0.105, wave:'triangle' },
+  dafan: { base:190, wander:1.0, dur:0.085, wave:'sine' },
+  zhong: { base:150, wander:0.3, dur:0.110, wave:'sawtooth' },
+  note:  { base:200, wander:0.5, dur:0.090, wave:'sine' },
 };
 const CHAPTERS = [
   { id:'ch1', label:'ch1', name:'第一章　颠倒的校门' },
@@ -299,6 +423,86 @@ const HANDBOOK = [
   '实在无处可去的时候，去校长室。全校只有校长室是安全的。',
 ];
 
+
+/* ================= v3 数据：支线 / 课表页 / 档案 / 后记 / 验人挑战 ================= */
+const SIDE_DEFS = [
+{ id:'side1', label:'side1', name:'幕间 · 食堂夜话', needChapter:'ch5', desc:'营救前夜，食堂里的一顿饭。', lockText:'到达第五章后解锁'},
+{ id:'side2', label:'side2', name:'幕间 · 储物柜', needChapter:'ch3', desc:'半夜的敲声，是谁在值班。', lockText:'到达第三章后解锁'},
+{ id:'side3', label:'side3', name:'幕间 · 广播室外', needChapter:'ch4', desc:'阿健视角：暗语是说给谁听的。', lockText:'到达第四章后解锁'},
+{ id:'side4', label:'side4', name:'幕间 · 图书馆三楼', needChapter:'ch4', desc:'还没被消化完的书，排在三楼。', lockText:'到达第四章后解锁'},
+{ id:'side5', label:'side5', name:'幕间 · 校车', needChapter:'ch7', desc:'司机数人头，永远多数一个。', lockText:'到达第七章后解锁'},
+{ id:'side6', label:'side6', name:'幕间 · 她的课', needEnding:true, desc:'某一夜的记录。渗透大课，每晚都在上。', lockText:'通关任意结局后解锁'},
+];
+const PAGES = [
+{ n:1, title:'课表页① · 第一课 拱手礼', hint:'听说，第三章的食堂里，桌角压着什么。', text:'中华文化渗透大课 · 第一课\n内容：拱手礼。男子左手压右手，女子右手压左手，抱拳，躬身，目视对方。\n要求：见师长必行礼。礼毕，方可言语。\n附注（课堂实录）：礼有三等。看人行礼的，一等；只弯腰的，二等；弯腰时心里骂人的——老师也听得见。慢慢改。'},
+{ n:2, title:'课表页② · 第二课 中文早操', hint:'第四章，自动贩卖机的退币口里，好像卡着东西。', text:'中华文化渗透大课 · 第二课\n内容：中文早操（第一套）。口令由广播统一喊出，全体跟做。\n要求：口令必须用中文喊，声音越大，学得越好。\n批语：声音大者，进步大。昨日有人把口令喊成了哭腔——很好。感情，到了。'},
+{ n:3, title:'课表页③ · 第三课 《出师表》背诵', hint:'第五章，储物柜走廊的墙上，贴着一张课表。', text:'中华文化渗透大课 · 第三课\n内容：全文背诵《出师表》。\n要求：不许查字典，不许哭。背错一个字，擦黑板一周。\n批语：背不出者，无饭。背得出者，加鸡腿。'},
+{ n:4, title:'课表页④ · 第四课 成语听写', hint:'幕间《食堂夜话》里，餐盘底下压着东西。', text:'中华文化渗透大课 · 第四课\n内容：成语听写（五十个）。含：图穷匕见、破釜沉舟、入乡随俗。\n要求：听广播，写本子。错一字，罚抄十遍。\n批语：昨日听写，「图穷匕见」全班皆错，错法一致：「匕」都写成了「七」。——你们的错误，也是统一备课的吗？'},
+{ n:5, title:'课表页⑤ · 第五课 饮食礼仪', hint:'幕间《储物柜》里，最下层的格子。', text:'中华文化渗透大课 · 第五课\n内容：饮食礼仪。红烧肉须配白米饭，麻婆豆腐须趁热，饺子须蘸醋。\n要求：吃饭时不许提「汉堡」二字。\n批语：敬茶时手抖的，是心里还装着别的世界。不急。茶凉之前，手会稳的。'},
+{ n:6, title:'课表页⑥ · 第六课 书法', hint:'幕间《图书馆三楼》里，最厚的那本书里夹着。', text:'中华文化渗透大课 · 第六课\n内容：书法。横平，竖直，人正，字正。\n要求：字写得不正者，留校。写得正者，更要留校——给新生做样子。\n批语：字写得最正的那名学生，昨天已经——\n（批语到此中断，后半行被墨涂掉了。涂得不匀，最后露出来的一个字，是「正」。）'},
+{ n:7, title:'课表页⑦ · 第七课 太极与广播体操合练', hint:'幕间《校车》里，最后一排的座位下。', text:'中华文化渗透大课 · 第七课\n内容：太极与广播体操合练。\n要求：动作整齐划一。慢一拍者，视为异类。\n批语：抢拍者不必自责。跟不上集体的，单练。练到跟上为止。老师等得起，集体也等得起——你们一个都不会被落下。'},
+{ n:8, title:'课表页⑧ · 第八课 结业考试', hint:'幕间《她的课》里，门边有一页被风吹落的讲义。', text:'中华文化渗透大课 · 第八课\n内容：结业考试。考题：请论述，何谓「回家」。\n要求：用中文作答。字迹工整。答不出者，视为尚未毕业。\n批语：考试，是检验。检验，是为了送别。\n（本页末尾另有一行小字，笔迹较新：未通过者名单，将张贴于储物柜走廊。）'},
+];
+const FULL_SCHEDULE = '《中华文化渗透大课》课程表\n授课教师：秦始皇\n上课地点：广播室（每晚，铃响后）\n第一课　拱手礼\n第二课　中文早操\n第三课　《出师表》背诵\n第四课　成语听写\n第五课　饮食礼仪\n第六课　书法\n第七课　太极与广播体操合练\n第八课　结业考试';
+const GRAD_STD = '结业标准\n凡本课学生，须能行拱手礼而不笑场，能做中文早操而不抢拍，能背《出师表》而不断句，能于广播听写成语十中其八。\n达标者，准予毕业，送往彼岸，建设新校。\n未达标者——留校。管饭。麻婆豆腐，每日一餐。直至达标。\n特别优秀者，可留校任教，负责向新生发放《学生手册》。\n本标准最终解释权，归校长室所有。';
+const ARCHIVES = {
+xiwen:{ name:'吸蚊', tag:'主角', surface:'高二。弟弟哋哋被困在广播室。随身带着哋哋的小本本。', truth:'', post:'考上了时巴码大学。开学报到那天，她在校门口站了很久——门，是正的。她笑着进去了。'},
+didi:{ name:'哋哋', tag:'真', surface:'吸蚊的弟弟，初中部。护姐狂魔，被困在广播室里。', truth:'真。在广播室里靠小本本和告状声活了下来。姐弟俩的暗号，比任何规则都管用。'},
+likou:{ name:'里扣', tag:'真', surface:'全校最壮的人。嗓门大，心软，走到哪儿都先想着别人吃没吃饱。', truth:'真。第六章，他为保护吸蚊挡下了假货们的伏击。他的空座位，是这所学校最不该出现的东西。'},
+song:{ name:'宋屙博', tag:'真', surface:'最胆小的人。跟人说话先道歉，走路先让路。', truth:'真。第八章，他用全身的重量顶住了那扇门——怕得浑身发抖，一步没让。'},
+jiuge:{ name:'九哥', tag:'真', surface:'路痴。总走散，总能自己摸回来。', truth:'真。走散过一百次，每一次验她，她都是真的。她的破绽从来不是假的信号，是她本人的信号。'},
+ajian:{ name:'阿健', tag:'真', surface:'阿给的跟班。老实，话少，总跟在阿给身后。', truth:'真。卧底在假阿给身边，用咳嗽三声、纸条和暗语传递情报。他装了最久的傻，冒了最大的险。'},
+zizi:{ name:'子子', tag:'假', surface:'啦啦队气氛组。笑起来很甜，拍照从不用闪光灯。', truth:'假。镜子里的她，慢半拍。本人此刻睡在储物柜里。她对吸蚊的敌意，是被写进程序的；她对里扣的喜欢，可能是真的。'},
+agei:{ name:'阿给', tag:'假', surface:'校霸。抽烟，抢东西，横着走路。', truth:'假。秦始皇的耳目。本人此刻睡在储物柜里。这个假货学会的第一件事，是跟人道谢——它在学着变懂事。'},
+gaowan:{ name:'高玩', tag:'假', surface:'拉拉队队长。元气满点，对谁都热情。', truth:'假。深爱里扣（真）。里扣牺牲后黑化，谁的忙都不帮。她是假货里唯一一个，为真的人哭过的人。'},
+tang:{ name:'糖饼', tag:'假', surface:'电脑高手。帮人修电脑免费，恋爱咨询收费零食。', truth:'假。从不说「神了」「魔了」——因为那是本人的口头禅，程序觉得不正式。本人此刻睡在储物柜里，还等着修完一台没修完的电脑。'},
+qin:{ name:'秦始皇', tag:'主谋', surface:'学生会学姐。无所不知，无处不在。对吸蚊格外关照。', truth:'这个世界是她一手造的「渗透实验场」：手册、广播、课程，全是她写的。目的是把中文文化一间教室一间教室地推广出去。她不是被世界扭曲的人——她是写规则的人。'},
+};
+const EPILOGUES = [
+{ name:'吸蚊', text:'她把小本本还给了哋哋。小本本的最后一页，哋哋补了一行字：「姐，别信广播。信我。」\n后来，她考上了时巴码大学。'},
+{ name:'哋哋', text:'回了初中部，成了全校的传说：唯一一个从「那间学校」里自己走出来的人。他把护姐狂魔的称号让给了别人——「我姐现在，比我强。」'},
+{ name:'里扣（复活）', text:'（可玩尾声见本页上方按钮。）\n尾声之后：他回了食堂。第一件事，是给值班室窗台留的那份饭，热了热，自己吃了。第二件事，是给所有人做了一顿红烧肉——这次，菜谱是他自己的。'},
+{ name:'宋屙博', text:'他给广播室那扇门，寄了一封感谢信。内容只有一句：「谢谢你那天，没有开。」\n后来他在体育课上选了拔河，站在第一个。手抖，但没松。'},
+{ name:'九哥', text:'她还是总走散。但每次走散，她都会在原地大喊三声「我是真的」，喊完，原地等。从没等落空过。'},
+{ name:'阿健', text:'他戒掉了咳嗽三声的习惯——戒了很久。偶尔嗓子真痒，咳了两声，他会笑一下，补一句：「没事。这次是真的痒。」'},
+{ name:'子子（本人）', text:'她在储物柜里醒来，伸了个懒腰，问的第一句话是：「我睡了多久？错过训练了吗？」\n听说有个「她」在学校里当了好久的拉拉队长，她气鼓鼓地说：「那我的队长位置呢？」——后来她把位置要了回来，还给那个假货起的应援口号，打了个差评。'},
+{ name:'阿给（本人）', text:'他醒来之后，听说「自己」在学校里横行霸道了很久，沉默了三秒，说：「……它把我名声搞臭了。」\n他把烟戒了。问起来，他说：「万一哪天又有人学我——学点好的吧。」'},
+{ name:'高玩（本人）', text:'她醒来听说，有个「她」喜欢过里扣。她红着脸否认了三天。第四天，她给里扣送了一碗热的。\n「礼数。」她说。\n里扣行了拱手礼，这次，没人教他。'},
+{ name:'糖饼（本人）', text:'他醒来第一件事，是去把那台没修完的电脑修完了。第二件事，是把C盘清理了一遍。\n有人问他，被人冒充是什么感觉。他想了想，说：「神了。那家伙居然一次都没说错话——比我还像好学生。」\n「魔了。」他补充道。'},
+{ name:'嘉豪', text:'他宿舍里的无限手套，被他锁进了柜子最底层。有人问他为什么，他说：「用过了。好使。」\n期末考试前，他破天荒地复习了《出师表》。问起来，他说：「万一呢。」'},
+{ name:'秦始皇', text:'学校恢复原样之后，她的档案变成了一页空白。没有人记得她来过——除了吸蚊他们几个。\n只是每个学期开学，新生的课桌里，都会多出一本没有署名的《学生手册》。第一页写着：\n「第一条：见到这本手册的人，先学会行礼。」\n吸蚊把她们班的那本，收在了书架最上层。她说：「留着。万一哪天，我需要认一认，这个世界是不是又反了。」'},
+{ name:'附 · 普通结局《放学》后记', text:'吸蚊和哋哋回到了主世界。里扣没有回来。食堂里，他的位置空着。\n每年的那一天，吸蚊都会去食堂，点一份红烧肉，放在那个位置前面。她说，他吃得慢，得早点上。\n宋屙博每次都陪她去。每次都哭。每次哭完，都说一句：「我那天，顶住了。」\n是的。他顶住了。'},
+{ name:'附 · 坏结局《留校》后记', text:'无窗的房间里，每天都有人来送饭。送饭的人，脚步很轻。\n吸蚊开始在墙上记日子。记到第三十天，她学会了背《出师表》。\n记到第六十天，她发现，自己背得很流利了。她对着门，笑了一下。\n「老师。」她说，「我这算，进步了吗？」\n门外，皮鞋声，停了一下。'},
+{ name:'附 · 隐藏结局《渗透成功》后记', text:'吸蚊回到了主世界。但她变了。\n她开始在学校里组织中文早操。动作标准，口令洪亮。同学们都说，吸蚊同学最近特别有干劲。\n只有哋哋知道不对劲。他翻开自己的小本本，在最后一页那行字的下面，又补了一行：\n「姐要是开始教别人行礼了——就把这页，给她看。」'},
+];
+const CHALLENGE_QS = [
+{ scene:'大扫除。镜子里的同学抬手，慢了半拍。', opts:['真人，镜子有延迟很正常','假的。镜像慢半拍，是这里的替身在「学」本体','先别管，继续扫地'], ans:1, why:'手册第 1 条。', right:'没错。注意到了，就别再跟「她」单独相处。', wrong:'她学会你的动作之前，先学会你的命。'},
+{ scene:'食堂。同学端来一碗汤，说：「汤放最后喝，才养胃。」', opts:['假的。汤应该先喝','真人。这就是本地吃法','不能判断，再观察'], ans:2, why:'规则从不替你判断没写过的事。手册没写汤的顺序——真正危险的信号，从来不是「合不合你的习惯」。', right:'对。手册没写的事，别自己加戏。', wrong:'手册没写汤。你替规则加戏的样子，她都记下来了。'},
+{ scene:'走廊尽头站着秦始皇，她冲你招手，笑得很亲切。', opts:['过去。她是学姐，没事的','绕开走。她越亲切，越说明问题','喊她过来'], ans:1, why:'手册第 10 条＋档案：秦始皇是写规则的人，不是遵守规则的人。', right:'对。她的亲切，是课程的一部分。', wrong:'她笑着招手的样子，和她笑着上课的样子，一模一样。'},
+{ scene:'广播响了：「请林吸蚊同学，立刻到校长室。」', opts:['马上去','不去。手册第 14 条是假规则——去校长室，最危险','让同学陪我去'], ans:1, why:'第 14 条是秦始皇埋的假规则（第九章揭晓）。', right:'对。那扇门进去，就没有窗户了。', wrong:'你进去了。门牌上的字，是正的——那正是问题所在。'},
+{ scene:'黑灯三十秒，你旁边的人开始背《出师表》，一字不差。', opts:['是真人，他背得真好','不对劲。真正的人，黑灯里第一反应是害怕，不是背课文','跟着他一起背'], ans:1, why:'渗透的表现之一，就是「太像好学生」。加压场面六：全校合唱的恐怖，正在于整齐。', right:'没错。整齐，是这个世界的病症。', wrong:'你跟着背了。很好——她说，你进步了。'},
+{ scene:'同学冲你咳嗽了三声。', opts:['他感冒了','这是阿健的暗语：有情况，提高警惕','他在模仿秦始皇'], ans:1, why:'阿健的暗语（第四章揭晓）：咳嗽三声＝报平安／示警。', right:'对。他的暗语，救过不止一次场。', wrong:'那是阿健在拿命给你递话。'},
+{ scene:'新来的转学生主动跟你说心里话，掏心掏肺，约你放学后去没有窗户的器材室细聊。', opts:['真朋友。手册第 7 条说了，说心里话的是真朋友','假的。第 7 条是假规则，且没有窗户的房间最危险','看她长得像好人，去吧'], ans:1, why:'第 7 条是假规则（秦始皇亲笔）；第 2 条：别跟人去没有窗户的房间。两条叠在一起，就是陷阱。', right:'对。两条假信号叠在一起，是请君入瓮。', wrong:'你把假规则当圣旨的样子，她都录下来当教材了。'},
+{ scene:'宋屙博哆哆嗦嗦地说：「对、对不起，我、我先……」', opts:['假的，真人没这么怂','真的。胆小成这样，装不出来','不能判断'], ans:1, why:'宋屙博的真相版档案：最胆小的人。他的怕，是真的；他的顶门，也是真的。', right:'没错。怕和勇敢，在他身上是一回事。', wrong:'你怀疑了他。而他顶门的时候，没有怀疑过你。'},
+{ scene:'高玩在里扣的空座位前站了很久，眼睛红红的。她冲你喊：「看什么看！」', opts:['她是假的，离她远点','她是假的——但她此刻的难过是真的；别招惹，也别拆穿，就走开','她是真的，真人才会哭'], ans:1, why:'高玩真相版档案：假人，真心。里扣牺牲后她黑化，谁都不帮——但她的眼泪不是演的。', right:'对。在这个世界里，真心和真假，是两笔账。', wrong:'你把两笔账，算成了一笔。'},
+{ scene:'深夜，储物柜里传来三下敲门声，停一停，又三下。', opts:['是假货在吓人，别理','是「值班的」——柜子里的原件在敲。别开门，但也别上报，记住这个声音','打开看看'], ans:1, why:'支线《储物柜》：柜中人是被换下来的原件，在「值班」。', right:'对。别开门，是救他；上报，是害他。', wrong:'你差点把一个活人，当成了鬼故事。'},
+{ scene:'阿给抢了你的烟，还说了句「谢谢配合」。', opts:['他变好了，是真的','不对劲——不是他变了，是它在「学着变懂事」；谢不谢，都别跟他走','把烟抢回来'], ans:1, why:'支线《广播室外》：假阿给的「谢谢配合」，是它在学习礼貌——学得越好，越危险。', right:'没错。它每学一样，就更像人一分。', wrong:'等它学全了，你就分不出来了。'},
+{ scene:'九哥从食堂后门出去，从正门回来了，还问你：「我刚才出去过吗？」', opts:['假的，真人不会不记得','真的。她只是路痴，走散是她的常态','带她去广播室核实'], ans:1, why:'九哥真相版档案：走散一百次，每次都是真的。迷路不是破绽，是她的本体信号。', right:'对。她的「不正常」，恰恰是她的正常。', wrong:'你把她的本体，当成了破绽。'},
+{ scene:'食堂阿姨说：「你的饭，早就给你留好了，米饭多添了一勺。」你明明从没点过。', opts:['阿姨记性好','不对劲。你的口味、饭量、习惯，有人早就替你「备过课」——离这份饭远点，吃不吃都别露馅','感动地吃完'], ans:1, why:'加压场面四《食堂的那份饭》：被摸透，就是被上课。', right:'对。被照顾得太周到，本身就是警报。', wrong:'你吃得很香。她说：很好，这孩子，喂得熟了。'},
+{ scene:'子子对着镜子整理头发，镜子里的她，动作和本人完全同步。', opts:['同步了，那就是真的','不能只看这一条。假货也在进步——去验她的倒影以外的破绽','镜子是假的'], ans:1, why:'支线与主线都提示过：它们在学习。单条规则用老了，就会被针对。', right:'对。验人，验的是综合账。', wrong:'你偷懒了。而她，最喜欢认真的学生——和偷懒的学生。'},
+{ scene:'同桌把作业本推给你，封面上你的名字，笔迹和你一模一样，连错别字都一样。', opts:['他模仿得真像','不对劲。「写得像」，是渗透课的日常——这本作业，不是你的','收下，明天交'], ans:1, why:'支线《她的课》：她留着每个人的作业本，连笔迹都在练习。', right:'对。笔迹是能练的。你这个人，练不出来。', wrong:'你收下了。从明天起，交作业的，就不一定是你了。'},
+{ scene:'铃响了。第一遍。走廊里的「学生」齐刷刷停下手里的事，看向你。', opts:['他们只是听到铃了','跑。被全校注视，就是被全校定位','跟他们一起停下'], ans:1, why:'加压场面：整齐划一的注视，是这个世界在「对表」。', right:'对。你在被注视的时候，就是在被测量。', wrong:'你站住了。她最喜欢的，就是站住的学生。'},
+{ scene:'哋哋见到你，第一句话是：「姐，你可算来了！快带我出去！」', opts:['是他，走吧','不对。真正的哋哋，见到姐姐第一件事是告状——他一句状都没告','他吓坏了，可以理解'], ans:1, why:'手册第 11 条：真正的哋哋，见到吸蚊第一件事，是告状。', right:'没错。告状声，就是他的防伪标记。', wrong:'他一句状都没告。你抱住的，是一个会说台词的东西。'},
+{ scene:'期末考试，题目是《何谓回家》，要求用中文作答，字迹工整。', opts:['好好写，争取高分','这不是考试，是筛选——写得越「标准」，离留校越近；写你自己的话','交白卷'], ans:1, why:'课表页⑧：结业考试就是同化测试。达标送走，不达标留校——而「标准答案」，是她定的。', right:'对。答她的话，你就成了她的人；答你自己的话，你才是你。', wrong:'你写得很工整。她批了个「优」。——优等生，是要留校任教的。'},
+];
+const CH_GRADES = [
+{ min:10, grade:'S · 验人大师', comment:'秦始皇评语：此子可畏。——建议直接保送（留校任教）。'},
+{ min:8, grade:'A · 明察秋毫', comment:'秦始皇评语：孺子可教。个别题目，是我故意出难的，你也过了。'},
+{ min:6, grade:'B · 尚可', comment:'秦始皇评语：基础扎实。就是手，有时比脑子快。'},
+{ min:4, grade:'C · 危险', comment:'秦始皇评语：你认人的本事，全靠运气。运气这东西，我这儿不发。'},
+{ min:2, grade:'D · 堪忧', comment:'秦始皇评语：建议回炉。从第一课，拱手礼，重新学起。'},
+{ min:0, grade:'F · 留级', comment:'秦始皇评语：别灰心。留下来，慢慢学——老师，有的是时间。'},
+];
 /* ================= 工具 / 存取 ================= */
 const $ = id => document.getElementById(id);
 const store = {
@@ -508,6 +712,8 @@ let typing = null, waitingChoice = false, endOpen = false;
 let currentChoices = null, skipping = false, skipTimer = null;
 let currentBg = null, currentChapter = null, pendingAuto = false, pendingBook = false;
 let inGame = false;
+let deathOpen = false;
+let choiceTimer = null;
 
 function newState(){ return { idx:0, flags:{}, backlog:[] }; }
 function setBg(slug, cls){
@@ -553,6 +759,10 @@ function evalIf(n){
 function applyFx(n){
   if (n.set) for (const k in n.set) S.flags[k] = n.set[k];
   if (n.add) for (const k in n.add) S.flags[k] = (S.flags[k] || 0) + n.add[k];
+  clampChase();
+  if (n.collect) collectPage(n.collect);
+  if (n.meet) markMet(n.meet);
+  if (n.reveal) markReveal(n.reveal);
 }
 function showChapterCard(def){
   const card = $('chapCard');
@@ -590,6 +800,9 @@ function run(idx){
   if (n.t === 'say' || n.t === 'nar') renderLine(n);
   else if (n.t === 'choice'){ writeBackup(); renderChoices(n); }
   else if (n.t === 'end') showEnding(n);
+  else if (n.t === 'death') showDeath(n);
+  else if (n.t === 'sideend') showSideEnd(n);
+  updateChaseUI();
 }
 function stopTyping(){ if (typing){ clearInterval(typing.timer); typing = null; } }
 function renderLine(n){
@@ -603,6 +816,7 @@ function renderLine(n){
     txt.classList.remove('narr'); setPortrait(n.c, n.p);
   }
   S.backlog.push({ name: isNar ? '' : c.name, text: n.x, narr: isNar });
+  if (!isNar) markMet(n.c === 'fdidi' ? 'didi' : n.c);
   if (S.backlog.length > 400) S.backlog = S.backlog.slice(-400);
   markRead(S.idx);
   const full = n.x;
@@ -635,7 +849,7 @@ function finishType(){
   typing = null; $('nextHint').style.visibility = 'visible';
 }
 function advance(){
-  if (!inGame || endOpen || waitingChoice) return;
+  if (!inGame || endOpen || deathOpen || waitingChoice) return;
   if (typing){ finishType(); return; }
   run(S.idx + 1);
 }
@@ -652,8 +866,18 @@ function shuffleCopy(arr){
   return a;
 }
 function renderChoices(n){
+  stopChoiceTimer();
   waitingChoice = true; currentChoices = n;
   const box = $('choices'); box.innerHTML = '';
+  let fill = null, label = null;
+  if (n.timer){
+    const w = document.createElement('div'); w.id = 'timerBarWrap';
+    label = document.createElement('div'); label.id = 'timerLabel'; label.textContent = '⏱ ' + n.timer + ' 秒';
+    const track = document.createElement('div'); track.id = 'timerTrack';
+    fill = document.createElement('div'); fill.id = 'timerFill';
+    track.appendChild(fill); w.appendChild(label); w.appendChild(track);
+    box.appendChild(w);
+  }
   shuffleCopy(n.o).forEach(o => {
     const b = document.createElement('button');
     b.className = 'choiceBtn'; b.textContent = o.x;
@@ -661,10 +885,16 @@ function renderChoices(n){
     box.appendChild(b);
   });
   box.classList.add('on');
+  if (n.timer) startChoiceTimer(n, fill, label);
 }
 function chooseOption(o){
+  stopChoiceTimer();
   if (o.set) for (const k in o.set) S.flags[k] = o.set[k];
   if (o.add) for (const k in o.add) S.flags[k] = (S.flags[k] || 0) + o.add[k];
+  clampChase();
+  if (o.collect) collectPage(o.collect);
+  if (o.meet) markMet(o.meet);
+  if (o.reveal) markReveal(o.reveal);
   waitingChoice = false; currentChoices = null;
   $('choices').classList.remove('on');
   if (o.goto) run(LABELS[o.goto]); else run(S.idx + 1);
@@ -703,6 +933,7 @@ function writeBackup(){
 function applySave(sv){
   if (!sv || sv.idx < 0 || sv.idx >= SCRIPT.length) { toast('存档损坏，读不了'); return false; }
   stopSkip(); stopTyping();
+  stopChoiceTimer(); deathOpen = false; $('deathScreen').classList.remove('on');
   S = newState();
   S.flags = JSON.parse(JSON.stringify(sv.flags || {}));
   S.backlog = sv.backlog || [];
@@ -809,6 +1040,22 @@ function openChapterPanel(){
       const img = row.querySelector('img.thumb'); if (img) img.remove();
     }
   });
+  const sTip = document.createElement('div');
+  sTip.className = 'ptip'; sTip.textContent = '—— 幕间支线 ——';
+  list.appendChild(sTip);
+  SIDE_DEFS.forEach(sd => {
+    const can = sideUnlocked(sd);
+    const done = store.get('dt_sides', []).includes(sd.id);
+    const row = slotRow(sd.name, can ? { chapterName: '幕间', time: 0, summary: '', bg: null } : null, {
+      disabled: !can,
+      onClick: () => { $('chapterPanel').classList.remove('on'); $('titleScreen').classList.remove('on'); startGame(sd.label); },
+    });
+    row.querySelector('.st').textContent = sd.name;
+    const sm = row.querySelector('.sm'); if (sm) sm.textContent = !can ? sd.lockText : (done ? '✓ 已读完 · 可重温' : '幕间支线');
+    const sx = row.querySelector('.sx'); if (sx) sx.textContent = can ? sd.desc : '';
+    const img = row.querySelector('img.thumb'); if (img) img.remove();
+    list.appendChild(row);
+  });
   $('chapterPanel').classList.add('on');
 }
 
@@ -816,7 +1063,8 @@ function openChapterPanel(){
 function openGallery(){
   const e = store.get('dt_endings', {});
   const got = Object.keys(ENDINGS).filter(id => e[id]).length;
-  $('galleryTip').textContent = '已收集 ' + got + ' / ' + Object.keys(ENDINGS).length + ' 个结局';
+  $('galleryTip').textContent = '已收集 ' + got + ' / ' + Object.keys(ENDINGS).length + ' 个结局 · 已阵亡 ' + store.get('dt_deaths', 0) + ' 次';
+  $('btnEpilogue').style.display = e['true'] ? '' : 'none';
   const grid = $('galleryGrid'); grid.innerHTML = '';
   Object.keys(ENDINGS).forEach(id => {
     const meta = ENDINGS[id], has = !!e[id];
@@ -847,6 +1095,7 @@ function closeHandbook(){
 /* ---------- 结局 ---------- */
 function showEnding(n){
   stopTyping(); stopSkip();
+  stopChoiceTimer(); $('chaseBar').classList.remove('on');
   endOpen = true;
   const e = store.get('dt_endings', {}); e[n.id] = true; store.set('dt_endings', e);
   $('endTitle').textContent = n.title;
@@ -864,8 +1113,10 @@ function showEnding(n){
 function refreshTitleInfo(){
   const e = store.get('dt_endings', {});
   const got = Object.keys(ENDINGS).filter(id => e[id]).length;
-  $('endingsInfo').textContent = '结局收集 ' + got + ' / ' + Object.keys(ENDINGS).length;
+  const pages = store.get('dt_pages', []).length;
+  $('endingsInfo').textContent = '结局收集 ' + got + ' / ' + Object.keys(ENDINGS).length + ' · 课表页 ' + pages + ' / 8';
   $('btnContinue').disabled = !newestSave();
+  $('btnChallenge').disabled = !clearedAnyEnding();
 }
 
 /* ---------- 快进已读 ---------- */
@@ -885,6 +1136,8 @@ function toggleSkip(){
 /* ---------- 开始 / 标题 ---------- */
 function startGame(label){
   stopTyping(); stopSkip();
+  stopChoiceTimer(); deathOpen = false; $('deathScreen').classList.remove('on');
+  $('titleScreen').classList.remove('on');
   S = newState();
   currentChapter = null; currentBg = null;
   endOpen = false; waitingChoice = false; pendingAuto = false; pendingBook = false;
@@ -895,6 +1148,7 @@ function startGame(label){
 }
 function goTitle(){
   stopTyping(); stopSkip();
+  stopChoiceTimer(); deathOpen = false; $('deathScreen').classList.remove('on'); $('chaseBar').classList.remove('on');
   inGame = false; endOpen = false;
   $('endScreen').classList.remove('on');
   $('menuPanel').classList.remove('on');
@@ -905,6 +1159,228 @@ function goTitle(){
   refreshTitleInfo();
 }
 
+
+/* ================= v3：持久进度 / 限时 / 死亡 / 追击 ================= */
+function collectPage(num){
+  const p = store.get('dt_pages', []);
+  if (!p.includes(num)){ p.push(num); store.set('dt_pages', p); toast('📄 收集到课表页（' + p.length + ' / 8）', 2200); }
+}
+function markMet(k){
+  if (!k || !ARCHIVES[k]) return;
+  const m = store.get('dt_met', []);
+  if (!m.includes(k)){ m.push(k); store.set('dt_met', m); }
+}
+function markReveal(k){
+  if (!k || !ARCHIVES[k]) return;
+  markMet(k);
+  const m = store.get('dt_revealed', []);
+  if (!m.includes(k)){ m.push(k); store.set('dt_revealed', m); }
+}
+function clampChase(){
+  if (S && S.flags && S.flags.chaseDist != null && S.flags.chaseDist > 4) S.flags.chaseDist = 4;
+}
+function updateChaseUI(){
+  const bar = $('chaseBar'); if (!bar) return;
+  if (!inGame || !S || !S.flags || !S.flags.chaseUI){ bar.classList.remove('on'); return; }
+  const d = Math.max(0, Math.min(4, S.flags.chaseDist != null ? S.flags.chaseDist : 3));
+  let pips = '';
+  for (let i = 0; i < 4; i++) pips += i < d ? '●' : '○';
+  $('chasePips').textContent = pips;
+  $('chaseDistText').textContent = d >= 3 ? '她还在远处' : d === 2 ? '她的脚步声近了' : d === 1 ? '她就在身后！' : '';
+  bar.classList.toggle('danger', d <= 1);
+  bar.classList.add('on');
+}
+function timerPaused(){
+  if (!inGame || deathOpen || endOpen) return true;
+  return !!document.querySelector('.overlay.on, #handbookPanel.on, #backlogPanel.on');
+}
+function startChoiceTimer(n, fill, label){
+  stopChoiceTimer();
+  const total = n.timer * 1000; let remain = total;
+  const intId = setInterval(() => {
+    if (timerPaused()) return;
+    remain -= 100;
+    if (fill) fill.style.width = Math.max(0, remain / total * 100) + '%';
+    if (label) label.textContent = '⏱ ' + Math.max(0, Math.ceil(remain / 1000)) + ' 秒';
+    if (remain <= 0) fireChoiceTimeout();
+  }, 100);
+  choiceTimer = { intId, node: n };
+}
+function stopChoiceTimer(){ if (choiceTimer){ clearInterval(choiceTimer.intId); choiceTimer = null; } }
+function fireChoiceTimeout(){
+  const n = (choiceTimer && choiceTimer.node) || currentChoices;
+  stopChoiceTimer();
+  if (!n) return;
+  waitingChoice = false; currentChoices = null;
+  $('choices').classList.remove('on');
+  if (n.onTimeout) run(LABELS[n.onTimeout]);
+}
+function showDeath(n){
+  stopTyping(); stopSkip(); stopChoiceTimer();
+  deathOpen = true;
+  const d = store.get('dt_deaths', 0) + 1; store.set('dt_deaths', d);
+  $('deathCause').textContent = n.cause || '';
+  $('deathCount').textContent = '已阵亡 ' + d + ' 次';
+  const sv = readSaves();
+  $('btnDeathRetry').style.display = sv.backup ? '' : 'none';
+  $('btnDeathAuto').style.display = sv.auto ? '' : 'none';
+  $('chaseBar').classList.remove('on');
+  $('deathScreen').classList.add('on');
+  bgmSetTrack('none');
+}
+function showSideEnd(n){
+  stopTyping(); stopSkip(); stopChoiceTimer();
+  endOpen = true;
+  if (n.id){ const d = store.get('dt_sides', []); if (!d.includes(n.id)){ d.push(n.id); store.set('dt_sides', d); } }
+  $('endTitle').textContent = n.title;
+  $('endText').textContent = n.x;
+  $('endImg').classList.remove('on');
+  $('btnEndRetry').style.display = 'none';
+  $('chaseBar').classList.remove('on');
+  $('endScreen').classList.add('on');
+  bgmSetTrack('title');
+  refreshTitleInfo();
+}
+function sideUnlocked(sd){
+  if (sd.needEnding) return clearedAnyEnding();
+  return store.get('dt_chapters', []).includes(sd.needChapter);
+}
+
+/* ================= v3：收集图鉴 / 人物档案 / 结局后记 ================= */
+function openPages(){
+  const got = store.get('dt_pages', []);
+  $('pagesTip').textContent = '已收集 ' + got.length + ' / 8 张课表页（跨周目保留）';
+  const grid = $('pagesGrid'); grid.innerHTML = '';
+  PAGES.forEach(pg => {
+    const has = got.includes(pg.n);
+    const card = document.createElement('div');
+    card.className = 'gcard ' + (has ? 'open' : 'locked');
+    const gn = document.createElement('div'); gn.className = 'gn'; gn.style.marginTop = '10px'; gn.textContent = has ? pg.title : '？？？';
+    const gs = document.createElement('div'); gs.className = 'gs'; gs.style.whiteSpace = 'pre-line'; gs.style.textAlign = 'left'; gs.textContent = has ? pg.text : pg.hint;
+    card.appendChild(gn); card.appendChild(gs);
+    grid.appendChild(card);
+  });
+  const full = $('pagesFull');
+  if (got.length >= 8){ full.style.display = ''; $('pagesFullText').textContent = FULL_SCHEDULE; $('pagesStdText').textContent = GRAD_STD; }
+  else full.style.display = 'none';
+  $('pagesPanel').classList.add('on');
+}
+function openArchive(){
+  const met = store.get('dt_met', []), rev = store.get('dt_revealed', []);
+  const list = $('archiveList'); list.innerHTML = '';
+  Object.keys(ARCHIVES).forEach(k => {
+    const a = ARCHIVES[k];
+    const has = met.includes(k), isRev = rev.includes(k) && a.truth;
+    const row = document.createElement('div');
+    row.className = 'slotRow' + (has ? '' : ' empty');
+    const wrap = document.createElement('div');
+    const st = document.createElement('div'); st.className = 'st';
+    if (!has){ st.textContent = '？？？'; const sm = document.createElement('div'); sm.className = 'sm'; sm.textContent = '尚未相遇'; wrap.appendChild(st); wrap.appendChild(sm); }
+    else {
+      st.textContent = a.name;
+      if (isRev){ const tag = document.createElement('span'); tag.className = 'atag'; tag.textContent = a.tag; st.appendChild(document.createTextNode('　')); st.appendChild(tag); }
+      const sx = document.createElement('div'); sx.className = 'sx2'; sx.textContent = isRev ? a.truth : a.surface;
+      wrap.appendChild(st); wrap.appendChild(sx);
+    }
+    row.appendChild(wrap); list.appendChild(row);
+    if (k === 'xiwen' && has && clearedAnyEnding() && a.post){
+      const row2 = document.createElement('div'); row2.className = 'slotRow';
+      const w2 = document.createElement('div');
+      const t2 = document.createElement('div'); t2.className = 'st'; t2.textContent = '吸蚊 · 后记';
+      const b2 = document.createElement('div'); b2.className = 'sx2'; b2.textContent = a.post;
+      w2.appendChild(t2); w2.appendChild(b2); row2.appendChild(w2); list.appendChild(row2);
+    }
+  });
+  $('archivePanel').classList.add('on');
+}
+function openEpilogue(){
+  const list = $('epilogueList'); list.innerHTML = '';
+  EPILOGUES.forEach(ep => {
+    const row = document.createElement('div'); row.className = 'slotRow';
+    const wrap = document.createElement('div');
+    const st = document.createElement('div'); st.className = 'st'; st.textContent = ep.name;
+    const sx = document.createElement('div'); sx.className = 'sx2'; sx.textContent = ep.text;
+    wrap.appendChild(st); wrap.appendChild(sx); row.appendChild(wrap); list.appendChild(row);
+  });
+  $('epiloguePanel').classList.add('on');
+}
+
+/* ================= v3：验人挑战 ================= */
+const CH = { list:[], idx:0, score:0, timer:null, remain:0, locked:false };
+function openChallenge(){
+  if (!clearedAnyEnding()){ toast('通关任意结局后解锁'); return; }
+  $('chIntro').style.display = '';
+  $('chQuiz').style.display = 'none';
+  $('chResult').style.display = 'none';
+  const best = store.get('dt_ch_best', null);
+  $('chBest').textContent = best === null ? '暂无纪录' : '最佳纪录：' + best + ' / 10';
+  $('challengePanel').classList.add('on');
+}
+function startChallenge(){
+  CH.list = shuffleCopy(CHALLENGE_QS).slice(0, 10);
+  CH.idx = 0; CH.score = 0;
+  $('chIntro').style.display = 'none';
+  $('chResult').style.display = 'none';
+  $('chQuiz').style.display = 'flex';
+  renderChQuestion();
+}
+function renderChQuestion(){
+  const q = CH.list[CH.idx];
+  CH.locked = false;
+  $('chProg').textContent = '第 ' + (CH.idx + 1) + ' / 10 题 · 已答对 ' + CH.score + ' 题';
+  $('chScene').textContent = q.scene;
+  $('chFeedback').style.display = 'none';
+  const box = $('chOpts'); box.innerHTML = '';
+  shuffleCopy(q.opts.map((x, i) => ({ x, ok: i === q.ans }))).forEach(o => {
+    const b = document.createElement('button');
+    b.className = 'choiceBtn'; b.textContent = o.x;
+    b.onclick = () => answerCh(o.ok, false);
+    box.appendChild(b);
+  });
+  startChTimer();
+}
+function startChTimer(){
+  stopChTimer();
+  CH.remain = 10000;
+  const bar = $('chTimerFill');
+  if (bar) bar.style.width = '100%';
+  CH.timer = setInterval(() => {
+    if (!$('challengePanel').classList.contains('on')){ stopChTimer(); return; }
+    CH.remain -= 100;
+    if (bar) bar.style.width = Math.max(0, CH.remain / 100) + '%';
+    if (CH.remain <= 0){ stopChTimer(); answerCh(false, true); }
+  }, 100);
+}
+function stopChTimer(){ if (CH.timer){ clearInterval(CH.timer); CH.timer = null; } }
+function answerCh(ok, timeout){
+  if (CH.locked) return;
+  CH.locked = true;
+  stopChTimer();
+  const q = CH.list[CH.idx];
+  if (ok) CH.score++;
+  $('chFeedback').style.display = '';
+  $('chFbText').textContent = (ok ? '✓ 答对了。' : (timeout ? '⏱ 超时，算错。' : '✗ 答错了。')) + '\n' + (ok ? q.right : q.wrong) + '\n依据：' + q.why;
+  $('chNext').textContent = CH.idx >= 9 ? '看成绩单' : '下一题';
+  [...$('chOpts').children].forEach(b => b.disabled = true);
+}
+function nextCh(){
+  CH.idx++;
+  if (CH.idx >= 10) showChResult(); else renderChQuestion();
+}
+function showChResult(){
+  stopChTimer();
+  $('chQuiz').style.display = 'none';
+  const rs = $('chResult'); rs.style.display = 'flex';
+  const s = CH.score;
+  const g = CH_GRADES.find(g => s >= g.min) || CH_GRADES[CH_GRADES.length - 1];
+  $('chScoreText').textContent = '答对 ' + s + ' / 10';
+  $('chGradeText').textContent = g.grade;
+  $('chCommentText').textContent = g.comment;
+  const best = store.get('dt_ch_best', null);
+  if (best === null || s > best) store.set('dt_ch_best', s);
+  $('chBest2').textContent = '最佳纪录：' + store.get('dt_ch_best', 0) + ' / 10';
+}
+function closeChallenge(){ stopChTimer(); $('challengePanel').classList.remove('on'); }
 /* ---------- UI 接线 ---------- */
 function wire(){
   buildLabels();
@@ -919,6 +1395,24 @@ function wire(){
   $('btnLoadTitle').onclick = () => { ensureAC(); openSavePanel('load'); };
   $('btnChapters').onclick = () => { ensureAC(); openChapterPanel(); };
   $('btnGallery').onclick = () => { ensureAC(); openGallery(); };
+  $('btnChallenge').onclick = () => { ensureAC(); openChallenge(); };
+  $('btnPages').onclick = () => { ensureAC(); openPages(); };
+  $('btnArchive').onclick = () => { ensureAC(); openArchive(); };
+  $('btnPagesClose').onclick = () => $('pagesPanel').classList.remove('on');
+  $('btnArchiveClose').onclick = () => $('archivePanel').classList.remove('on');
+  $('btnEpilogue').onclick = () => { $('galleryPanel').classList.remove('on'); openEpilogue(); };
+  $('btnEpilogueClose').onclick = () => $('epiloguePanel').classList.remove('on');
+  $('btnEpiPlay').onclick = () => { $('epiloguePanel').classList.remove('on'); $('titleScreen').classList.remove('on'); startGame('epi_likou'); };
+  $('mPages').onclick = () => { openPages(); };
+  $('mArchive').onclick = () => { openArchive(); };
+  $('btnDeathRetry').onclick = () => { const d = readSaves(); if (d.backup){ $('deathScreen').classList.remove('on'); deathOpen = false; if (applySave(d.backup)) toast('已回到选项前'); } };
+  $('btnDeathAuto').onclick = () => { const d = readSaves(); if (d.auto){ $('deathScreen').classList.remove('on'); deathOpen = false; if (applySave(d.auto)) toast('已读取自动存档'); } };
+  $('btnDeathTitle').onclick = () => { $('deathScreen').classList.remove('on'); deathOpen = false; goTitle(); };
+  $('chStart').onclick = () => startChallenge();
+  $('chAgain').onclick = () => startChallenge();
+  $('chNext').onclick = () => nextCh();
+  $('chClose').onclick = () => closeChallenge();
+  $('chClose2').onclick = () => closeChallenge();
   $('btnChapterClose').onclick = () => $('chapterPanel').classList.remove('on');
   $('btnGalleryClose').onclick = () => $('galleryPanel').classList.remove('on');
   $('btnSaveClose').onclick = () => $('savePanel').classList.remove('on');
@@ -972,7 +1466,11 @@ window.__DT = {
   get S(){ return S; }, get SCRIPT(){ return SCRIPT; }, get LABELS(){ return LABELS; },
   run, chooseOption, startGame, applySave, readSaves, openGallery, openChapterPanel,
   get currentChoices(){ return currentChoices; }, get endOpen(){ return endOpen; },
-  get waitingChoice(){ return waitingChoice; },
+  get waitingChoice(){ return waitingChoice; }, get deathOpen(){ return deathOpen; },
+  closeHandbook, openSavePanel, openPages, openArchive, openChallenge, startChallenge,
+  answerCh, nextCh, fireChoiceTimeout, collectPage,
+  get CH(){ return CH; },
+  chForceTimeout(){ if (CH.timer){ stopChTimer(); answerCh(false, true); } },
 };
 </script>
 
@@ -1081,7 +1579,41 @@ const SCRIPT = [
 {t:'nar', x:'一秒。两秒。十秒。'},
 {t:'nar', x:'我在黑暗里去抓哋哋的手。'},
 {t:'nar', x:'抓空了。'},
+{t:'nar', x:'（黑灯三十秒。手册上没写这一条——但我知道，站着不动的人，最显眼。）'},
+{t:'choice', timer:8, onTimeout:'ch2_dark_to', o:[
+  {x:'蹲下，躲进讲台底下', goto:'ch2_dark_squat'},
+  {x:'贴墙，屏住呼吸', goto:'ch2_dark_wall'},
+  {x:'捂住耳朵，数自己的心跳', goto:'ch2_dark_heart'},
+  {x:'往亮着光的门跑', goto:'ch2_dark_door'},
+]},
+{t:'label', id:'ch2_dark_squat'},
+{t:'nar', x:'我蹲下去，缩进讲台底下。黑暗里，时间被拉得很长。'},
+{t:'jump', to:'ch2_light'},
+{t:'label', id:'ch2_dark_wall'},
+{t:'nar', x:'我贴着墙，屏住呼吸。'},
+{t:'nar', x:'黑暗里，有什么东西，贴着对面那面墙——也屏住了呼吸。'},
+{t:'jump', to:'ch2_light'},
+{t:'label', id:'ch2_dark_heart'},
+{t:'nar', x:'我捂住耳朵，数自己的心跳。一下。两下。'},
+{t:'nar', x:'心跳数到三十下，灯亮了。'},
+{t:'jump', to:'ch2_lit'},
+{t:'label', id:'ch2_dark_door'},
+{t:'bgm', track:'none'},
+{t:'nar', x:'黑灯的第三秒，走廊尽头亮起一扇门。暖黄色的光，像小时候家里留的那盏夜灯。'},
+{t:'nar', x:'我朝它跑过去。光越来越大，越来越暖——'},
+{t:'nar', x:'跑到跟前我才看清：那不是门。那是一排储物柜，柜门全开着，每一格里，都亮着一盏小灯。'},
+{t:'nar', x:'最中间那格，空着。铭牌上，是我的名字。'},
+{t:'nar', x:'身后，有人轻轻地，把我推进去。'},
+{t:'death', cause:'这里的灯，只照要找的人。下次黑灯——先蹲下，别抬头。'},
+{t:'label', id:'ch2_dark_to'},
+{t:'bgm', track:'none'},
+{t:'nar', x:'我愣在原地。黑灯里，愣住的人，是最显眼的。'},
+{t:'nar', x:'黑暗中，一只手，准确地，牵住了我的手。'},
+{t:'say', c:'qin', p:'smile', x:'别怕。老师找到你了。'},
+{t:'death', cause:'黑灯三十秒，站着不动的人，是在等灯——也是在等她。'},
+{t:'label', id:'ch2_light'},
 {t:'nar', x:'三十秒后，灯亮了。'},
+{t:'label', id:'ch2_lit'},
 {t:'bg', img:'didi-notebook-clue', cls:'dim'},
 {t:'bgm', track:'tension'},
 {t:'say', c:'xiwen', p:'cry', x:'哋哋？哋哋！'},
@@ -1219,6 +1751,7 @@ const SCRIPT = [
 {t:'nar', x:'洗手间的灯，闪了一下。我转身就跑。'},
 {t:'bgm', track:'tension'},
 {t:'label', id:'ch3_zm_done'},
+{t:'fx', reveal:'zizi'},
 {t:'nar', x:'她没答错任何问题。她错的是——她根本不是人。'},
 {t:'nar', x:'我从洗手间的另一扇门，溜了。'},
 {t:'bg', img:'xiwen-broadcast-speaker'},
@@ -1231,7 +1764,18 @@ const SCRIPT = [
 {t:'choice', o:[
   {x:'去广播室方向看看', goto:'ch3_go'},
   {x:'忍住，不去', goto:'ch3_stay'},
+  {x:'回应他：「哋哋别怕，姐这就开门」', goto:'ch3_reply'},
 ]},
+{t:'label', id:'ch3_reply'},
+{t:'bgm', track:'none'},
+{t:'say', c:'xiwen', p:'stand', x:'哋哋？哋哋别怕，姐在这儿，姐这就——'},
+{t:'nar', x:'我说出了声。'},
+{t:'nar', x:'广播，停了。整栋楼的广播，都停了。安静得能听见电流声，一点一点，往我这边爬。'},
+{t:'say', c:'pa', x:'（我的声音）「姐在这儿，姐这就——」'},
+{t:'nar', x:'它在放我刚才的话。一遍。一遍。放给我听，也放给整栋楼听。'},
+{t:'say', c:'pa', x:'（我的声音，越来越慢）「姐……在……这儿……」'},
+{t:'nar', x:'门把手，自己动了。'},
+{t:'death', cause:'手册第 11 条：广播里传出的他的声音，不是他。不要信，也不要回应。你回应了——现在，它知道你的声音了。'},,
 {t:'label', id:'ch3_go'},
 {t:'bgm', track:'tension'},
 {t:'nar', x:'我没出声，贴着墙，往广播室的方向挪。'},
@@ -1304,6 +1848,16 @@ const SCRIPT = [
 {t:'say', c:'likou', p:'smile', x:'还有，广播室那层楼，活人别想靠近。'},
 {t:'nar', x:'里扣把桌上两份吃的推过来：一份麻婆豆腐，一份汉堡。'},
 {t:'say', c:'likou', p:'signature', x:'先吃。吃饱了，才有力气找你弟。'},
+{t:'choice', o:[
+  {x:'看看桌角那张纸', goto:'ch3_page1', collect:1},
+  {x:'先吃饭', goto:'ch3_food'},
+]},
+{t:'label', id:'ch3_page1'},
+{t:'nar', x:'桌角压着一张纸，露出半截。字迹工工整整，像课表的一页。'},
+{t:'say', c:'likou', p:'smile', x:'这字儿……跟手册上的，是一个人的吧。'},
+{t:'nar', x:'我把那页纸收好了。'},
+{t:'jump', to:'ch3_food'},
+{t:'label', id:'ch3_food'},
 {t:'choice', o:[
   {x:'吃汉堡', goto:'ch3_ate'},
   {x:'吃麻婆豆腐', add:{assim:1}, goto:'ch3_ate'},
@@ -1386,11 +1940,52 @@ const SCRIPT = [
 {t:'say', c:'likou', p:'signature', x:'他要是假的，刚才那张纸条，就够咱们死三回了。他没卖咱们。这还不够？'},
 {t:'say', c:'xiwen', p:'stand', x:'（……也是。卖我们，比帮我们，容易得多。）'},
 {t:'label', id:'ch4_aj_done'},
+{t:'fx', reveal:'agei'},
+{t:'fx', reveal:'ajian'},
 {t:'say', c:'xiwen', p:'stand', x:'（阿给，早就不是阿给了。而阿健，是埋在他身边的，我们的人。）'},
 {t:'say', c:'ajian', p:'bitter', x:'（临走，他用口型说了最后一句）'},
 {t:'say', c:'ajian', p:'bitter', x:'给哥最近……总打听广播室换班的事。你们小心。'},
 {t:'nar', x:'当时谁都没往心里去。'},
+{t:'label', id:'ch4_vend'},
+{t:'bg', img:'agei-vending-machine-haul'},
+{t:'nar', x:'走之前，我瞥见贩卖机的退币口里，卡着一张对折的纸。'},
+{t:'choice', o:[
+  {x:'摸一摸退币口', goto:'ch4_page2', collect:2},
+  {x:'别节外生枝，走', goto:'ch4_trap'},
+]},
+{t:'label', id:'ch4_page2'},
+{t:'nar', x:'是一页课表，被人塞在退币口里，卡得死死的——像在等一只手，把它抽出来。'},
+{t:'nar', x:'我把它抽出来，收好了。'},
+{t:'label', id:'ch4_trap'},
+{t:'bg', img:'agei-bully-mosquito'},
+{t:'bgm', track:'tension'},
+{t:'nar', x:'侧门口，阿给又堵在了那儿。'},
+{t:'say', c:'agei', p:'smile', x:'刚才的事，我越想越不对。'},
+{t:'say', c:'agei', p:'smile', x:'这儿人多。器材室，没窗户，清净。咱们……把话说清楚。'},
+{t:'choice', o:[
+  {x:'跟他去器材室，把话说清楚', goto:'ch4_death1'},
+  {x:'不去，就在这儿说', goto:'ch4_safe1'},
+  {x:'喊里扣过来一起听', goto:'ch4_safe2'},
+]},
+{t:'label', id:'ch4_safe1'},
+{t:'say', c:'xiwen', p:'stand', x:'有话，就在这儿说。'},
+{t:'say', c:'agei', p:'lookback', x:'……啧。'},
+{t:'nar', x:'他盯了我两秒，叼着那根蚊香，晃晃悠悠地走了。'},
 {t:'jump', to:'ch5'},
+{t:'label', id:'ch4_safe2'},
+{t:'say', c:'xiwen', p:'stand', x:'里扣！过来！给哥有话要跟咱们说！'},
+{t:'say', c:'likou', p:'signature', x:'来了！给哥，什么话，还得挑地方说？'},
+{t:'say', c:'agei', p:'lookback', x:'……没什么。改天吧。'},
+{t:'nar', x:'他转身走了。走的时候，先迈的右脚。'},
+{t:'jump', to:'ch5'},
+{t:'label', id:'ch4_death1'},
+{t:'bgm', track:'none'},
+{t:'nar', x:'器材室的门在身后合上。咔哒——是锁的声音。'},
+{t:'nar', x:'屋里没有窗户。只有一排储物柜，和阿给。'},
+{t:'say', c:'agei', p:'smile', x:'你知道吗，这个房间，隔音特别好。'},
+{t:'nar', x:'他往前走了一步。我往后退了一步，背抵到了储物柜。'},
+{t:'nar', x:'储物柜的门，一扇，一扇，自己打开了。'},
+{t:'death', cause:'手册第 2 条：认错了朋友没关系，只要你还没答应跟他去没有窗户的房间。你答应了。'},
 
 /* ---------- 第五章　神了，魔了 ---------- */
 {t:'label', id:'ch5'},
@@ -1427,6 +2022,13 @@ const SCRIPT = [
 {t:'nar', x:'我们退回了亮着灯的地方。柜子里的敲击声，慢慢停了。'},
 {t:'nar', x:'墙上贴着一张课表。最上面一行：《中华文化渗透大课》，主讲——秦始皇。每晚，广播室。'},
 {t:'say', c:'xiwen', p:'stand', x:'（……秦始皇的课？）'},
+{t:'choice', o:[
+  {x:'把这页课表揭下来', goto:'ch5_page3', collect:3},
+  {x:'别动它', goto:'ch5_wall2'},
+]},
+{t:'label', id:'ch5_page3'},
+{t:'nar', x:'我把墙上那页课表揭了下来，收好。纸背面的胶，还粘手。'},
+{t:'label', id:'ch5_wall2'},
 {t:'say', c:'likou', p:'smile', x:'吸蚊，我说句不好听的。'},
 {t:'say', c:'likou', p:'signature', x:'这种时候，还有心情坐下来跟你说心里话的，本身就不对劲。真朋友忙着活命，没空煽情。'},
 {t:'say', c:'likou', p:'smile', x:'手册那条，我看是假的。'},
@@ -1458,6 +2060,7 @@ const SCRIPT = [
 {t:'say', c:'tang', p:'smile', x:'你为什么一直看着我。是我脸上有什么东西吗。'},
 {t:'say', c:'xiwen', p:'stand', x:'（手册第 8 条。三十秒——他一次眼都没眨。）'},
 {t:'label', id:'ch5_tb_done'},
+{t:'fx', reveal:'tang'},
 {t:'say', c:'xiwen', p:'stand', x:'（一整晚了。他帮我们查系统，陪我们走了半个学校。）'},
 {t:'say', c:'xiwen', p:'stand', x:'（他没说过一句「神了」。也没说过一句「魔了」。）'},
 {t:'say', c:'xiwen', p:'stand', x:'真正的糖饼，这时候早就「魔了」喊出声了。'},
@@ -1505,6 +2108,7 @@ const SCRIPT = [
 {t:'say', c:'likou', p:'signature', x:'不过你记住：她要是哪天发了疯，先咬谁，可不一定。她心里，只有里扣。'},
 {t:'say', c:'xiwen', p:'stand', x:'（一个不稳定的人。好的坏的，都不稳定。）'},
 {t:'label', id:'ch5_gw_done'},
+{t:'fx', reveal:'gaowan'},
 {t:'nar', x:'那天夜里，我们定下了计划：凌晨一点，空档十分钟，夜闯广播室。'},
 {t:'jump', to:'ch6'},
 
@@ -1573,6 +2177,33 @@ const SCRIPT = [
 {t:'nar', x:'她还是穿着拉拉队服，彩球丢了一个。她在学校里游荡，见谁咬谁。'},
 {t:'nar', x:'假货被她撕过。秦始皇的人被她打过。有一回，她差点伤到我。'},
 {t:'nar', x:'她不帮任何人。她的疯，把这所学校的秩序，搅成了一锅粥。'},
+{t:'label', id:'ch7_press1'},
+{t:'fx', reveal:'likou'},
+{t:'bgm', track:'broadcast'},
+{t:'say', c:'pa', x:'滋——课间点名。'},
+{t:'say', c:'pa', x:'宋屙博。在。阿健。在。九哥……在。'},
+{t:'say', c:'pa', x:'林吸蚊。……在。要继续在。'},
+{t:'nar', x:'她在数我们。像司机数人头，像管理员登记借书。'},
+{t:'nar', x:'点到里扣的时候，广播停了一下。'},
+{t:'say', c:'pa', x:'里扣。……缺席。'},
+{t:'nar', x:'就这两个字。然后，广播放起了课间音乐——是早操的伴奏，慢放版。'},
+{t:'choice', o:[
+  {x:'对着喇叭喊：他不是缺席！', goto:'ch7_p1a'},
+  {x:'拔掉这间教室的广播线', goto:'ch7_p1b'},
+  {x:'沉默，听完', goto:'ch7_p1c'},
+]},
+{t:'label', id:'ch7_p1a'},
+{t:'say', c:'pa', x:'（音乐停了一拍）……记录更正：请假。'},
+{t:'nar', x:'（她连这个，都肯「通融」你。）'},
+{t:'jump', to:'ch7_press1_done'},
+{t:'label', id:'ch7_p1b'},
+{t:'nar', x:'线拔了。声音，从走廊那头的喇叭里，接着放。'},
+{t:'nar', x:'（这栋楼，到处都是她的嘴。）'},
+{t:'jump', to:'ch7_press1_done'},
+{t:'label', id:'ch7_p1c'},
+{t:'nar', x:'我听完了整首慢放的早操伴奏。'},
+{t:'nar', x:'（每一个节拍，都像有人在替我数，还剩几步。）'},
+{t:'label', id:'ch7_press1_done'},
 {t:'bg', img:'jiuge-flashlight-return'},
 {t:'bgm', track:'explore'},
 {t:'nar', x:'楼梯间，一束手电光晃过来。'},
@@ -1639,6 +2270,32 @@ const SCRIPT = [
 {t:'say', c:'xiwen', p:'stand', x:'（还有，她从来不看手册。规则张口就来。第二章卖子子那一句，时机巧得，像安排好的。）'},
 {t:'say', c:'xiwen', p:'stand', x:'（食堂那次，她一口东西都没吃。这个世界的人吃饭，先喝三口汤。）'},
 {t:'say', c:'xiwen', p:'caught', x:'（写规则的人，考这份卷子——当然满分。）'},
+{t:'label', id:'ch7_press3'},
+{t:'bg', img:'qinshihuang-hallway-end', cls:'dim'},
+{t:'bgm', track:'tension'},
+{t:'nar', x:'走廊尽头，她走过来。'},
+{t:'nar', x:'她走过的地方，门牌上的反字，一个一个，自己翻正了。'},
+{t:'nar', x:'储物柜走廊，她经过的时候，整排柜子安安静静——值班的，连敲都不敢敲。'},
+{t:'nar', x:'她走过的灯，一盏一盏，变暖。'},
+{t:'say', c:'xiwen', p:'stand', x:'（手册第 9 条写的「这里的人」的规矩，在她身上全是反的。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（不是她在遵守这个世界。是这个世界，在给她让路。）'},
+{t:'choice', o:[
+  {x:'跟上去，看她去哪儿', goto:'ch7_p3a'},
+  {x:'退回阴影里', goto:'ch7_p3b'},
+  {x:'记在小本本上', goto:'ch7_p3c'},
+]},
+{t:'label', id:'ch7_p3a'},
+{t:'nar', x:'我跟了半条走廊。她在广播室门口停下，理了理衣领，才进去。'},
+{t:'nar', x:'（像回家。）'},
+{t:'jump', to:'ch7_press3_done'},
+{t:'label', id:'ch7_p3b'},
+{t:'nar', x:'我退回去的时候，发现自己的脚步，不自觉地放轻了。'},
+{t:'nar', x:'（这所学校，正在教会我，怎么对她恭敬。）'},
+{t:'jump', to:'ch7_press3_done'},
+{t:'label', id:'ch7_p3c'},
+{t:'nar', x:'我掏出哋哋的小本本，写：「她走过，字会变正。」'},
+{t:'nar', x:'（写完我才发现——这一页的笔迹，和哋哋的越来越像了。）'},
+{t:'label', id:'ch7_press3_done'},
 {t:'bg', img:'gaowan-darkened'},
 {t:'bgm', track:'chase'},
 {t:'nar', x:'走廊拐角，高玩堵住了路。'},
@@ -1673,6 +2330,30 @@ const SCRIPT = [
 {t:'say', c:'jiuge', p:'signature', x:'我在这柜子里躲了半宿，听了个满耳。那个秦始皇，每天凌晨一点，一个人去广播室「上课」。'},
 {t:'say', c:'jiuge', p:'smile', x:'窗户，就那十分钟。'},
 {t:'label', id:'ch7_merge'},
+{t:'bg', img:'zizi-locker-hallway', cls:'dim'},
+{t:'bgm', track:'tension'},
+{t:'nar', x:'回到藏身处，我发现桌上多了一张纸条。字迹工整，是她的。'},
+{t:'say', c:'note', x:'今晚安排：一、去食堂吃一碗热的。二、去储物柜走廊，听敲声。三、来广播室，找我。'},
+{t:'nar', x:'前两件，是我今晚已经做过的事。一件不差，连顺序都不差。'},
+{t:'nar', x:'第三件，我还没做。'},
+{t:'choice', o:[
+  {x:'改计划，今晚哪儿也不去', goto:'ch7_p2a'},
+  {x:'把纸条烧了', goto:'ch7_p2b'},
+  {x:'照着第三件做，去广播室门口站一站', goto:'ch7_p2c'},
+]},
+{t:'label', id:'ch7_p2a'},
+{t:'say', c:'pa', x:'（恰在此时）临时通知：今晚自由活动。'},
+{t:'nar', x:'（她连我的「改计划」，都批改好了。）'},
+{t:'jump', to:'ch7_press2_done'},
+{t:'label', id:'ch7_p2b'},
+{t:'nar', x:'纸烧到一半，字迹浮在灰上，烧不掉。'},
+{t:'nar', x:'（我把灰踩碎了。）'},
+{t:'jump', to:'ch7_press2_done'},
+{t:'label', id:'ch7_p2c'},
+{t:'nar', x:'广播室的门开着一条缝。门里，茶已经泡好了，两杯。'},
+{t:'nar', x:'（她算准了我会来。或者——她算准了，我不敢不来。）'},
+{t:'label', id:'ch7_press2_done'},
+{t:'fx', reveal:'jiuge'},
 {t:'bgm', track:'explore'},
 {t:'nar', x:'情报对上了。'},
 {t:'nar', x:'第二次营救的时间窗，定在凌晨一点——秦始皇去广播室「上课」之前，她离校「巡视」的那段时间。'},
@@ -1682,6 +2363,32 @@ const SCRIPT = [
 /* ---------- 第八章　顶住那扇门 ---------- */
 {t:'label', id:'ch8'},
 {t:'chapter', id:'ch8'},
+{t:'bg', img:'zizi-cafeteria'},
+{t:'bgm', track:'explore'},
+{t:'nar', x:'行动前，最后一顿饭。食堂打饭的窗口，只剩最后一个还亮着灯。'},
+{t:'nar', x:'窗口里，摆着一份饭，还冒着热气。菜是三样：一样我常吃的，一样我上次多看了一眼的，还有一样——臭豆腐，盛在小碟子里，扣着盖，藏在餐盘最里头。'},
+{t:'say', c:'dafan', x:'你的。一直给你留着呢。'},
+{t:'say', c:'song', p:'sad', x:'我、我们还没点呢……'},
+{t:'say', c:'dafan', x:'她说，你会来的。她说，你吃得少，米饭多添一勺。她说，那样东西，你只敢晚上吃——给你扣着盖了。'},
+{t:'say', c:'xiwen', p:'stand', x:'（我没点过菜。这所学校，也从来没人问过我，爱吃什么。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（可我的口味、我的饭量、我藏着掖着的那点秘密——在这儿，是一份早就备好的课。）'},
+{t:'choice', o:[
+  {x:'坐下，吃', goto:'ch8_p4a'},
+  {x:'不吃，把餐盘推回去', goto:'ch8_p4b'},
+  {x:'问她：是谁让你留的？', goto:'ch8_p4c'},
+]},
+{t:'label', id:'ch8_p4a'},
+{t:'nar', x:'饭是热的，咸淡正好。'},
+{t:'nar', x:'（正好到，我一口都不敢多嚼。）'},
+{t:'jump', to:'ch8_press4_done'},
+{t:'label', id:'ch8_p4b'},
+{t:'nar', x:'窗口里的人也不恼，慢条斯理地把餐盘收回去，盖好盖。'},
+{t:'nar', x:'（那动作像在说：没关系。明天，还有一份。）'},
+{t:'jump', to:'ch8_press4_done'},
+{t:'label', id:'ch8_p4c'},
+{t:'say', c:'dafan', x:'老师说，要让学生吃饱。'},
+{t:'nar', x:'（她答的不是我的问题。她答的，是她被教的那一句。）'},
+{t:'label', id:'ch8_press4_done'},
 {t:'bg', img:'didi-broadcast-room', cls:'dim'},
 {t:'bgm', track:'broadcast'},
 {t:'nar', x:'凌晨一点前。广播室门口。'},
@@ -1697,6 +2404,29 @@ const SCRIPT = [
 {t:'say', c:'xiwen', p:'stand', x:'宋屙博。你要是顶不住，就跑，听见没有？别硬撑。'},
 {t:'say', c:'song', p:'sad', x:'你、你别说了……你越说我越想哭……'},
 {t:'label', id:'ch8_go'},
+{t:'bgm', track:'broadcast'},
+{t:'say', c:'pa', x:'滋——吸蚊，老师给你复述一遍，你今晚的路线。'},
+{t:'say', c:'pa', x:'一楼东楼梯。楼梯间，停留四分钟。器材柜旁，停留一分钟。食堂后门，进出各一次。'},
+{t:'say', c:'pa', x:'路线很好。就是慢了点。'},
+{t:'say', c:'pa', x:'老师在广播室，备了茶。你们到了，先喝茶，再谈接人的事。'},
+{t:'say', c:'xiwen', p:'stand', x:'（她不是在找我们。她是在，等我们按时到。）'},
+{t:'choice', o:[
+  {x:'加快脚步', goto:'ch8_p5a'},
+  {x:'改走她没念到的路', goto:'ch8_p5b'},
+  {x:'对着喇叭喊：你有本事下来！', goto:'ch8_p5c'},
+]},
+{t:'label', id:'ch8_p5a'},
+{t:'nar', x:'我拽着宋屙博跑起来。'},
+{t:'nar', x:'（跑，也是在她的课表里跑。）'},
+{t:'jump', to:'ch8_press5_done'},
+{t:'label', id:'ch8_p5b'},
+{t:'say', c:'pa', x:'（十秒后）补充：吸蚊同学改走西侧走廊。很好，学会变通了。'},
+{t:'nar', x:'（她给我的「变通」，打了分。）'},
+{t:'jump', to:'ch8_press5_done'},
+{t:'label', id:'ch8_p5c'},
+{t:'say', c:'pa', x:'（安静了两秒）老师下去，你们就没有广播室了。'},
+{t:'nar', x:'（她说得对。我们要去的地方，是她的办公室。）'},
+{t:'label', id:'ch8_press5_done'},
 {t:'bg', img:'song-ebo-brave-door'},
 {t:'bgm', track:'tension'},
 {t:'nar', x:'门，开始往回推了。'},
@@ -1711,6 +2441,121 @@ const SCRIPT = [
 {t:'say', c:'didi', p:'glare', x:'我告状！她逼我背《出师表》！背不出来不给饭！还让我对着话筒喊你，喊得不对就重录！'},
 {t:'say', c:'xiwen', p:'laugh', x:'（是他。百分之百是他。）'},
 {t:'say', c:'xiwen', p:'stand', x:'（手册第 11 条：真正的哋哋，见到我第一件事——告状。）'},
+{t:'label', id:'ch8_door1'},
+{t:'bg', img:'song-ebo-brave-door'},
+{t:'bgm', track:'tension'},
+{t:'nar', x:'门，开始往回推了。宋屙博在外面顶着——我得把哋哋弄出去，一秒都不能浪费。'},
+{t:'choice', timer:6, onTimeout:'ch8_dt1', o:[
+  {x:'「宋屙博，顶住，我马上出来！」', goto:'ch8_d1a'},
+  {x:'「先把哋哋拉出来！」', goto:'ch8_d1b'},
+  {x:'「把旁边的柜子推过去帮他挡！」', goto:'ch8_d1c', set:{doorCab:1}},
+]},
+{t:'label', id:'ch8_d1a'},
+{t:'nar', x:'他应了一声，门稳住了一瞬。'},
+{t:'nar', x:'（纯靠喊——这一轮是稳住了，可喊话撑不了三轮。）'},
+{t:'say', c:'song', p:'sad', x:'（门外，带着哭腔）我顶着呢！我顶着呢！你们、你们快点……'},
+{t:'jump', to:'ch8_door2'},
+{t:'label', id:'ch8_d1b'},
+{t:'nar', x:'哋哋被拽出半个身子，卡在门缝边喘气。'},
+{t:'nar', x:'（人先出来一半；可门那边，宋屙博要顶的重量，一点没轻。）'},
+{t:'say', c:'didi', p:'guard', x:'姐！我出来一半了！剩下一半……还在里面！'},
+{t:'say', c:'song', p:'sad', x:'（门外）他、他出来就好……门，我顶着……'},
+{t:'jump', to:'ch8_door2'},
+{t:'label', id:'ch8_d1c'},
+{t:'nar', x:'柜子抵上门，宋屙博的肩膀松了一格。'},
+{t:'nar', x:'（柜子只有一台，这一轮用掉，后面就只能靠人顶了。）'},
+{t:'say', c:'song', p:'sad', x:'（门外，气声）柜、柜子好……我肩膀，能歇一下了……就一下……'},
+{t:'jump', to:'ch8_door2'},
+{t:'label', id:'ch8_dt1'},
+{t:'fx', add:{doorTo:1}},
+{t:'if', flagMin:{doorTo:2}, to:'ch8_door_death', elseTo:'ch8_dt1_warn'},
+{t:'label', id:'ch8_dt1_warn'},
+{t:'nar', x:'我慢了一拍。'},
+{t:'nar', x:'门外，宋屙博闷哼了一声，门被推开了一指宽——他又用肩膀，把它顶了回去。'},
+{t:'say', c:'song', p:'sad', x:'（门外，气声）别、别磨蹭了……我这把骨头……有额度的……'},
+{t:'nar', x:'（再超时一次，门就破了。）'},
+{t:'jump', to:'ch8_door2'},
+{t:'label', id:'ch8_door2'},
+{t:'nar', x:'门被推出一道缝。缝里，有光。'},
+{t:'choice', timer:6, onTimeout:'ch8_dt2', o:[
+  {x:'「哋哋，钻出来，先钻！」', goto:'ch8_d2a'},
+  {x:'「宋屙博，别看那道缝！看我！」', goto:'ch8_d2b'},
+  {x:'「宋屙博，唱首歌吧，别想门！」', goto:'ch8_d2c'},
+]},
+{t:'label', id:'ch8_d2a'},
+{t:'nar', x:'哋哋整个人钻了出来，滚到地上。'},
+{t:'nar', x:'可没人帮的那一侧，门又被推出一指宽，缝里的光，正照在宋屙博脸上。'},
+{t:'nar', x:'（他离那道光，只剩一拳远。）'},
+{t:'say', c:'song', p:'sad', x:'（门外，气声）出、出来了就好……我这儿……还行……'},
+{t:'nar', x:'（他说「还行」的时候，声音在抖。）'},
+{t:'jump', to:'ch8_door3'},
+{t:'label', id:'ch8_d2b'},
+{t:'nar', x:'他闭上眼，把脸别开，用后脑勺顶住门——门，没再往前。'},
+{t:'nar', x:'（这一轮，稳住了人；哋哋还在里面蹬腿，时间全花在这儿了。）'},
+{t:'say', c:'song', p:'sad', x:'（门外）我、我不看……我什么都不看……我就是一块砖，砖不用看……'},
+{t:'jump', to:'ch8_door3'},
+{t:'label', id:'ch8_d2c'},
+{t:'if', flagMin:{doorCab:1}, to:'ch8_d2c_cab', elseTo:'ch8_d2c_plain'},
+{t:'label', id:'ch8_d2c_cab'},
+{t:'nar', x:'他躲在柜子后头，抖着嗓子唱了两句《两只老虎》，声音闷闷的，跑调跑到姥姥家。眼泪倒是不掉了。门，稳住了。'},
+{t:'jump', to:'ch8_d2c_done'},
+{t:'label', id:'ch8_d2c_plain'},
+{t:'nar', x:'他抖着嗓子唱了两句《两只老虎》，跑调跑到姥姥家，眼泪倒是不掉了。门，稳住了。'},
+{t:'label', id:'ch8_d2c_done'},
+{t:'say', c:'song', p:'sad', x:'（门外，喘着气）别、别笑……笑就没劲了……'},
+{t:'jump', to:'ch8_door3'},
+{t:'label', id:'ch8_dt2'},
+{t:'fx', add:{doorTo:1}},
+{t:'if', flagMin:{doorTo:2}, to:'ch8_door_death', elseTo:'ch8_dt2_warn'},
+{t:'label', id:'ch8_dt2_warn'},
+{t:'nar', x:'我慢了一拍。'},
+{t:'nar', x:'门外，宋屙博闷哼了一声，门被推开了一指宽——他又用肩膀，把它顶了回去。'},
+{t:'say', c:'song', p:'sad', x:'（门外，气声）别、别磨蹭了……我这把骨头……有额度的……'},
+{t:'nar', x:'（再超时一次，门就破了。）'},
+{t:'jump', to:'ch8_door3'},
+{t:'label', id:'ch8_door3'},
+{t:'nar', x:'最后一下。整层楼的广播，同时响起杂音。'},
+{t:'choice', timer:6, onTimeout:'ch8_dt3', o:[
+  {x:'「出来了！让开，我们一起跑！」', goto:'ch8_d3a'},
+  {x:'「再撑三秒！三、二——」', goto:'ch8_d3b'},
+  {x:'「把门把手拽死，别松！」', goto:'ch8_d3c'},
+]},
+{t:'label', id:'ch8_d3a'},
+{t:'say', c:'song', p:'sad', x:'（门外，吼出来）我——不——让——！！'},
+{t:'nar', x:'门开，人全。宋屙博被顺手拽着一起跑，跑出三步，还回头看了一眼那扇门——像看一个刚打赢的对手。'},
+{t:'jump', to:'ch8_pre'},
+{t:'label', id:'ch8_d3b'},
+{t:'say', c:'song', p:'sad', x:'（门外，吼出来）我——不——让——！！'},
+{t:'nar', x:'数到「二」，里面的人全撤到了门边；宋屙博在「一」落下之前，自己松了手，整个人向后倒进走廊。'},
+{t:'nar', x:'（他是自己选的时机。摔，也摔得很有尊严。）'},
+{t:'jump', to:'ch8_pre'},
+{t:'label', id:'ch8_d3c'},
+{t:'say', c:'song', p:'sad', x:'（门外，吼出来）我——不——让——！！'},
+{t:'nar', x:'两个人隔着一扇门，一起拽住把手。门那头的东西拽了两下，松了。'},
+{t:'nar', x:'（它好像，不喜欢「一起」这个动作。）'},
+{t:'jump', to:'ch8_pre'},
+{t:'label', id:'ch8_dt3'},
+{t:'fx', add:{doorTo:1}},
+{t:'if', flagMin:{doorTo:2}, to:'ch8_door_death', elseTo:'ch8_dt3_warn'},
+{t:'label', id:'ch8_dt3_warn'},
+{t:'nar', x:'我慢了一拍。'},
+{t:'nar', x:'门外，宋屙博闷哼了一声，门被推开了一指宽——他又用肩膀，把它顶了回去。'},
+{t:'say', c:'song', p:'sad', x:'（门外，气声）别、别磨蹭了……我这把骨头……有额度的……'},
+{t:'nar', x:'（再超时一次，门就破了。）'},
+{t:'jump', to:'ch8_pre'},
+{t:'label', id:'ch8_door_death'},
+{t:'bgm', track:'none'},
+{t:'nar', x:'门，破了。'},
+{t:'nar', x:'不是被撞开的——是整面墙，连同那扇门，一起向里倒了进来。'},
+{t:'nar', x:'最后看见的，是宋屙博伸进来的手。他还在喊，喊的是我的名字——全名。'},
+{t:'death', cause:'他顶住了世界，只差你的三秒。下次，手快一点。'},
+{t:'label', id:'ch8_pre'},
+{t:'if', flagMin:{doorCab:1}, to:'ch8_pre_cab', elseTo:'ch8_pre_done'},
+{t:'label', id:'ch8_pre_cab'},
+{t:'nar', x:'走的时候我回头看了一眼——那台柜子还抵在门上，像替我们留的一个句号。'},
+{t:'label', id:'ch8_pre_done'},
+{t:'fx', reveal:'song'},
+{t:'fx', reveal:'didi'},
 {t:'choice', o:[
   {x:'背一句《出师表》给他壮胆', add:{assim:1}, goto:'ch8_out'},
   {x:'先出去再说', goto:'ch8_out'},
@@ -1737,15 +2582,289 @@ const SCRIPT = [
 {t:'chapter', id:'ch9'},
 {t:'bg', img:'qinshihuang-auditorium'},
 {t:'bgm', track:'chase'},
+{t:'fx', reveal:'qin'},
+{t:'bgm', track:'none'},
+{t:'nar', x:'整栋楼，忽然安静了。'},
+{t:'nar', x:'然后，所有教室的门后，所有走廊的拐角，所有「学生」，在同一时间，开口了。'},
+{t:'say', c:'zhong', x:'先帝创业未半，而中道崩殂——'},
+{t:'nar', x:'不是广播。是整栋楼的人，在背。'},
+{t:'nar', x:'背完一段，齐齐停住。安静里，皮鞋声响起来。'},
+{t:'nar', x:'她来了。'},
+{t:'bgm', track:'chase'},
 {t:'say', c:'qin', p:'signature', x:'吸蚊。跑什么呢。'},
 {t:'say', c:'qin', p:'smile', x:'我这一夜，待你不薄吧？手册是我写的，路是我铺的，连子子，都是我亲手卖给你立威的。'},
-{t:'say', c:'qin', p:'laugh', x:'我做这一切，就为一件事——让中华文化，渗透进这所美国学校。广播里放《出师表》，食堂里上红烧肉，拉拉队喊中文口号。'},
-{t:'say', c:'qin', p:'signature', x:'多好的事业。你和你弟弟，是我最成功的两个学生。留下来，帮我。'},
-{t:'say', c:'xiwen', p:'stand', x:'你做梦。'},
+{t:'label', id:'ch9_mono'},
+{t:'say', c:'qin', p:'signature', x:'你一直想问，我为什么要做这些。'},
+{t:'say', c:'qin', p:'smile', x:'外面的世界，太大了。几亿人，几万所学校。我站在讲台上喊一辈子，也喊不进他们的耳朵。'},
+{t:'say', c:'qin', p:'smile', x:'所以我先在这里，造了一所小的。'},
+{t:'say', c:'qin', p:'signature', x:'这个世界，是我一砖一瓦建的。手册是我写的，铃是我定的，连你脚下的路，都是我铺的。'},
+{t:'say', c:'qin', p:'smile', x:'我要在这里，把一件事跑通：一个人，要用多久，才能变成「我们的人」。三天？一期课？一本作业本？'},
+{t:'say', c:'qin', p:'smile', x:'跑通了，我就把这所学校，搬到外面去。一间教室，一间教室地搬。一所学校，一所学校地搬。'},
+{t:'say', c:'qin', p:'signature', x:'你们不是我的学生。你们是我的——样板。'},
+{t:'say', c:'qin', p:'smile', x:'尤其是你。你认得出所有人。这样的人，我最想留下。'},
+{t:'say', c:'qin', p:'signature', x:'认得出别人的人，最后，要学会认我。'},
+{t:'choice', o:[
+  {x:'拒绝：我不认', goto:'ch9_mono_no'},
+  {x:'问她：那原来的秦始皇呢？', goto:'ch9_mono_ask'},
+  {x:'转身，跑', goto:'chase_start'},
+]},
+{t:'label', id:'ch9_mono_no'},
+{t:'say', c:'qin', p:'laugh', x:'不急。'},
+{t:'nar', x:'（她说这句的时候，广播室的门，在哋哋那边响了。）'},
+{t:'jump', to:'ch9_chase_pre'},
+{t:'label', id:'ch9_mono_ask'},
+{t:'say', c:'qin', p:'smile', x:'我就是。只是想通了。'},
+{t:'nar', x:'（她答得太平静了——平静得像这个问题，她回答过很多遍。）'},
+{t:'label', id:'ch9_chase_pre'},
 {t:'say', c:'didi', p:'glare', x:'姐，她废话好多。我们跑吧。'},
-{t:'nar', x:'追杀开始了。走廊在身后一节一节地熄灯。'},
-{t:'nar', x:'前面是岔口：一条通向校门口，一条路过男生宿舍。'},
-{t:'nar', x:'而校长室的门，就在右手边，半开着——门牌上的字，是正的。'},
+{t:'label', id:'chase_start'},
+{t:'fx', set:{chaseDist:3, chaseUI:1}},
+{t:'bgm', track:'chase'},
+{t:'nar', x:'她的话，说完了。'},
+{t:'nar', x:'身后，哋哋拽了我一把。'},
+{t:'say', c:'didi', p:'guard', x:'（压着嗓子）姐！跑！'},
+{t:'nar', x:'我拉起哋哋，转身就跑。'},
+{t:'nar', x:'身后，皮鞋声响了。不急。不缓。'},
+{t:'nar', x:'一步。一步。像在散步。'},
+{t:'nar', x:'（她在走廊尽头。还远。）'},
+{t:'label', id:'chase_t1'},
+{t:'choice', timer:5, onTimeout:'chase_t1_to', o:[
+  {x:'往左，楼梯间！', goto:'chase_t1a', add:{chaseDist:1}},
+  {x:'往右，储物柜走廊！', goto:'chase_t1b'},
+  {x:'直走，下大厅！', goto:'chase_t1c', add:{chaseDist:-1}},
+]},
+{t:'label', id:'chase_t1a'},
+{t:'nar', x:'楼梯间的门在身后合上，皮鞋声被隔断一层。'},
+{t:'nar', x:'（她绕路了。）'},
+{t:'jump', to:'chase_t1_chk'},
+{t:'label', id:'chase_t1b'},
+{t:'nar', x:'柜门在身后一扇扇自己打开，又关上——像在给她让路，又像在给我们送行。'},
+{t:'jump', to:'chase_t1_chk'},
+{t:'label', id:'chase_t1c'},
+{t:'nar', x:'大厅太空了。皮鞋声有了回声——不，是两个方向都有。'},
+{t:'say', c:'pa', x:'（广播）大厅的同学，请走两侧。'},
+{t:'nar', x:'（她在用广播，替我选路。）'},
+{t:'label', id:'chase_t1_chk'},
+{t:'if', flagMax:{chaseDist:0}, to:'chase_death', elseTo:'chase_t2'},
+{t:'label', id:'chase_t1_to'},
+{t:'fx', add:{chaseDist:-1}},
+{t:'nar', x:'我慢了一拍。身后的皮鞋声，近了一格。'},
+{t:'jump', to:'chase_t1_chk'},
+{t:'label', id:'chase_t2'},
+{t:'bg', img:'qinshihuang-hallway-end', cls:'dim'},
+{t:'nar', x:'楼梯。往上，还是往下。'},
+{t:'choice', timer:5, onTimeout:'chase_t2_to', o:[
+  {x:'下楼，一口气下去！', goto:'chase_t2a', add:{chaseDist:1}},
+  {x:'躲进楼梯间的储物格！', goto:'chase_t2b'},
+  {x:'上楼，往天台！', goto:'chase_t2c', add:{chaseDist:-1}},
+]},
+{t:'label', id:'chase_t2a'},
+{t:'nar', x:'三段楼梯连着跳，哋哋跟得上。'},
+{t:'jump', to:'chase_t2_chk'},
+{t:'label', id:'chase_t2b'},
+{t:'nar', x:'屏住呼吸。她走过去了。'},
+{t:'say', c:'didi', p:'guard', x:'（气声）她走路……真没声儿。'},
+{t:'jump', to:'chase_t2_chk'},
+{t:'label', id:'chase_t2c'},
+{t:'nar', x:'天台的门锁着。折返时，皮鞋声已经到了楼梯口。'},
+{t:'say', c:'qin', p:'smile', x:'（楼下，抬头）跑反了，孩子。'},
+{t:'label', id:'chase_t2_chk'},
+{t:'if', flagMax:{chaseDist:0}, to:'chase_death', elseTo:'chase_rest1'},
+{t:'label', id:'chase_t2_to'},
+{t:'fx', add:{chaseDist:-1}},
+{t:'nar', x:'我慢了一拍。身后的皮鞋声，近了一格。'},
+{t:'jump', to:'chase_t2_chk'},
+{t:'label', id:'chase_rest1'},
+{t:'bg', img:'zizi-cafeteria', cls:'dim'},
+{t:'nar', x:'一楼。食堂后门。'},
+{t:'nar', x:'我的肺像着了火。哋哋扶着墙，喘得说不出话，只冲我摆手：还能跑。'},
+{t:'nar', x:'（远处，广播的电流声里，传来翻书页的声音——她在广播室里，翻着什么，不紧不慢。）'},
+{t:'label', id:'chase_a1'},
+{t:'nar', x:'食堂后厨的门开了一条缝。一只手伸出来，招了招。'},
+{t:'say', c:'jiuge', p:'signature', x:'（气声）这边！后厨穿过去，是侧门！'},
+{t:'choice', o:[
+  {x:'先验她：我偷吃什么？', goto:'chase_a1a', add:{chaseDist:1}},
+  {x:'直接跟她走', goto:'chase_a1b', add:{chaseDist:1}},
+  {x:'不信，继续走正门', goto:'chase_a1c'},
+]},
+{t:'label', id:'chase_a1a'},
+{t:'say', c:'jiuge', p:'laugh', x:'臭豆腐！快点的！'},
+{t:'nar', x:'（是她。急成这样还记得暗号——百分之百是她。）'},
+{t:'jump', to:'chase_t3'},
+{t:'label', id:'chase_a1b'},
+{t:'nar', x:'我赌了。穿过后厨时，九哥把一摞盘子推倒在门口：哗啦一声，能挡她三秒。'},
+{t:'say', c:'jiuge', p:'laugh', x:'（一边跑一边说）碎碎平安！'},
+{t:'jump', to:'chase_t3'},
+{t:'label', id:'chase_a1c'},
+{t:'say', c:'jiuge', p:'sad', x:'行行行，我陪你走正门！'},
+{t:'nar', x:'（她没生气。她要是假的，这会儿该劝我留下了。）'},
+{t:'jump', to:'chase_t3'},
+{t:'label', id:'chase_t3'},
+{t:'nar', x:'侧门就在前面。'},
+{t:'choice', timer:5, onTimeout:'chase_t3_to', o:[
+  {x:'推开侧门，冲操场！', goto:'chase_t3a', add:{chaseDist:1}},
+  {x:'绕开侧门，走正门！', goto:'chase_t3b'},
+  {x:'钻进传达室躲！', goto:'chase_t3c', add:{chaseDist:-1}},
+]},
+{t:'label', id:'chase_t3a'},
+{t:'nar', x:'门外的风一下子灌进来。'},
+{t:'jump', to:'chase_t3_chk'},
+{t:'label', id:'chase_t3b'},
+{t:'nar', x:'正门开着，太安静了。跑出去才发现，又是「像校门口的地方」——绕回来了。'},
+{t:'jump', to:'chase_t3_chk'},
+{t:'label', id:'chase_t3c'},
+{t:'nar', x:'里面没人，只有一台电视，放着中文早操教学带。跟练的人影站在电视前——它回头了。'},
+{t:'label', id:'chase_t3_chk'},
+{t:'if', flagMax:{chaseDist:0}, to:'chase_death', elseTo:'chase_t4'},
+{t:'label', id:'chase_t3_to'},
+{t:'fx', add:{chaseDist:-1}},
+{t:'nar', x:'我慢了一拍。身后的皮鞋声，近了一格。'},
+{t:'jump', to:'chase_t3_chk'},
+{t:'label', id:'chase_t4'},
+{t:'say', c:'qin', p:'signature', x:'（身后，近了）吸蚊——跑什么呢——'},
+{t:'nar', x:'（她的声音，只隔着一个教室。）'},
+{t:'choice', timer:5, onTimeout:'chase_t4_to', o:[
+  {x:'别回头，冲过去！', goto:'chase_t4a', add:{chaseDist:1}},
+  {x:'贴墙，让她先过', goto:'chase_t4b'},
+  {x:'回头看她在哪儿', goto:'chase_death_look'},
+  {x:'钻进旁边没窗户的小门', goto:'chase_death_door'},
+]},
+{t:'label', id:'chase_t4a'},
+{t:'nar', x:'我盯着走廊尽头，一步没停。'},
+{t:'jump', to:'chase_t4_chk'},
+{t:'label', id:'chase_t4b'},
+{t:'nar', x:'她擦身而过时，轻声说了句「借过」。'},
+{t:'nar', x:'（她连追人，都讲礼数。）'},
+{t:'label', id:'chase_t4_chk'},
+{t:'if', flagMax:{chaseDist:0}, to:'chase_death', elseTo:'chase_rest2'},
+{t:'label', id:'chase_t4_to'},
+{t:'fx', add:{chaseDist:-1}},
+{t:'nar', x:'我慢了一拍。身后的皮鞋声，近了一格。'},
+{t:'jump', to:'chase_t4_chk'},
+{t:'label', id:'chase_rest2'},
+{t:'bg', img:'zizi-locker-hallway', cls:'dim'},
+{t:'nar', x:'器材室外。我把哋哋塞进器材柜和墙的缝里，自己贴着墙，听。'},
+{t:'nar', x:'她的皮鞋声，停在了器材室门口。'},
+{t:'nar', x:'一秒。两秒。'},
+{t:'nar', x:'然后，皮鞋声继续往前，远了。'},
+{t:'say', c:'didi', p:'guard', x:'（气声）她……没进来？'},
+{t:'say', c:'xiwen', p:'stand', x:'（气声）她不急。'},
+{t:'nar', x:'（她在等我们自己出去。猫抓老鼠，先松一爪子。）'},
+{t:'label', id:'chase_a2'},
+{t:'nar', x:'头顶的楼梯间，传来宋屙博的声音——他在二楼，顺着楼梯井喊：'},
+{t:'say', c:'song', p:'sad', x:'（回声）吸蚊——！走体育馆——！体育馆那边——没、没有她的人——！'},
+{t:'nar', x:'（他喊完，自己先吓了一跳，声音都劈了。但他没停，又喊了一遍。）'},
+{t:'choice', o:[
+  {x:'信他，走体育馆', goto:'chase_a2a', add:{chaseDist:1}},
+  {x:'先喊回去确认：宋屙博！你先损我一句！', goto:'chase_a2b', add:{chaseDist:1}},
+  {x:'不冒险，按原路走', goto:'chase_a2c'},
+]},
+{t:'label', id:'chase_a2a'},
+{t:'nar', x:'我拽着哋哋往体育馆跑。身后，楼梯井里传来他松了口气的笑声——怂兮兮的，错不了。'},
+{t:'jump', to:'chase_t5'},
+{t:'label', id:'chase_a2b'},
+{t:'say', c:'song', p:'sad', x:'（回声）你、你跑步姿势像、像鸭子！——这句行了吧！快跑！'},
+{t:'nar', x:'（是他。损得这么没底气，全校独一份。）'},
+{t:'jump', to:'chase_t5'},
+{t:'label', id:'chase_a2c'},
+{t:'nar', x:'我没改方向。跑出去老远，身后还隐约传来他的喊声，一遍一遍，越来越小——他还在替我们喊，哪怕没人听他的。'},
+{t:'jump', to:'chase_t5'},
+{t:'label', id:'chase_t5'},
+{t:'nar', x:'岔路口。'},
+{t:'choice', timer:5, onTimeout:'chase_t5_to', o:[
+  {x:'往体育馆方向！', goto:'chase_t5a', add:{chaseDist:1}},
+  {x:'往教学楼方向！', goto:'chase_t5b'},
+  {x:'原路返回广播室楼层！', goto:'chase_t5c', add:{chaseDist:-1}},
+]},
+{t:'label', id:'chase_t5a'},
+{t:'nar', x:'穿过体育馆，就是宿舍区。'},
+{t:'jump', to:'chase_t5_chk'},
+{t:'label', id:'chase_t5b'},
+{t:'nar', x:'绕远了。但路上没人——连「学生」都不见了。'},
+{t:'nar', x:'（他们去哪儿了？这个答案，让人不敢想。）'},
+{t:'jump', to:'chase_t5_chk'},
+{t:'label', id:'chase_t5c'},
+{t:'nar', x:'迎面撞上巡视的「学生」队伍，齐刷刷停下，齐刷刷转头。'},
+{t:'say', c:'zhong', x:'同学，回去上课。'},
+{t:'label', id:'chase_t5_chk'},
+{t:'if', flagMax:{chaseDist:0}, to:'chase_death', elseTo:'chase_t6'},
+{t:'label', id:'chase_t5_to'},
+{t:'fx', add:{chaseDist:-1}},
+{t:'nar', x:'我慢了一拍。身后的皮鞋声，近了一格。'},
+{t:'jump', to:'chase_t5_chk'},
+{t:'label', id:'chase_t6'},
+{t:'bg', img:'gaowan-cheerleader', cls:'dim'},
+{t:'nar', x:'体育馆。空的。灯，一排一排自己亮起来。'},
+{t:'choice', timer:5, onTimeout:'chase_t6_to', o:[
+  {x:'穿过球场，直跑！', goto:'chase_t6a', add:{chaseDist:1}},
+  {x:'沿着看台绕！', goto:'chase_t6b'},
+  {x:'躲进器材堆！', goto:'chase_t6c', add:{chaseDist:-1}},
+]},
+{t:'label', id:'chase_t6a'},
+{t:'nar', x:'球鞋的吱吱声在空馆里回响，门就在对面。'},
+{t:'jump', to:'chase_t6_chk'},
+{t:'label', id:'chase_t6b'},
+{t:'nar', x:'看台上坐着几个「学生」，一动不动地看着我们跑。他们的头，随着我们移动，慢慢地转。'},
+{t:'jump', to:'chase_t6_chk'},
+{t:'label', id:'chase_t6c'},
+{t:'nar', x:'垫子后面蹲着高玩，眼睛红红的。她没拦我们，只看着哋哋，说了一句：跑快点。'},
+{t:'nar', x:'她的声音很轻——她要来了。'},
+{t:'label', id:'chase_t6_chk'},
+{t:'if', flagMax:{chaseDist:0}, to:'chase_death', elseTo:'chase_t7'},
+{t:'label', id:'chase_t6_to'},
+{t:'fx', add:{chaseDist:-1}},
+{t:'nar', x:'我慢了一拍。身后的皮鞋声，近了一格。'},
+{t:'jump', to:'chase_t6_chk'},
+{t:'label', id:'chase_t7'},
+{t:'bg', img:'qinshihuang-hallway-end', cls:'dim'},
+{t:'nar', x:'男生宿舍的门，就在前面。走廊的尽头，透着天光一样的白。'},
+{t:'say', c:'qin', p:'signature', x:'（广播）吸蚊。铃，还没响。'},
+{t:'choice', timer:5, onTimeout:'chase_t7_to', o:[
+  {x:'拉着哋哋，别松手，冲！', goto:'chase_t7a', add:{chaseDist:1}},
+  {x:'让哋哋先跑，我断后！', goto:'chase_t7b'},
+  {x:'先看一眼身后', goto:'chase_t7c', add:{chaseDist:-1}},
+]},
+{t:'label', id:'chase_t7a'},
+{t:'nar', x:'他的手心全是汗，但我攥得很紧。'},
+{t:'jump', to:'chase_t7_chk'},
+{t:'label', id:'chase_t7b'},
+{t:'nar', x:'他跑出两步又折回来，拽住我：「要走一起走！」'},
+{t:'nar', x:'（这小子。）'},
+{t:'jump', to:'chase_t7_chk'},
+{t:'label', id:'chase_t7c'},
+{t:'nar', x:'就一眼。她站在走廊正中，离我三步。'},
+{t:'nar', x:'她没跑。她从来不用跑。'},
+{t:'label', id:'chase_t7_chk'},
+{t:'if', flagMax:{chaseDist:0}, to:'chase_death', elseTo:'chase_finale'},
+{t:'label', id:'chase_t7_to'},
+{t:'fx', add:{chaseDist:-1}},
+{t:'nar', x:'我慢了一拍。身后的皮鞋声，近了一格。'},
+{t:'jump', to:'chase_t7_chk'},
+{t:'label', id:'chase_death_look'},
+{t:'bgm', track:'none'},
+{t:'nar', x:'我就回了一下头。'},
+{t:'nar', x:'她就站在我身后。一步的距离。笑着，像等了我很久。'},
+{t:'say', c:'qin', p:'smile', x:'跑累了吧。回来了，就好好上课。'},
+{t:'death', cause:'放学铃响起之前，别回头。这句话，普通结局的提示里写过。'},
+{t:'label', id:'chase_death_door'},
+{t:'bgm', track:'none'},
+{t:'nar', x:'小门里没有窗户，没有灯，只有一张课桌，和一本摊开的作业本。'},
+{t:'nar', x:'作业本的封面上，写着我的名字。笔迹，是新的。'},
+{t:'nar', x:'门，在我身后，自己关上了。'},
+{t:'death', cause:'手册第 2 条，在终局，一样管用。'},
+{t:'label', id:'chase_death'},
+{t:'bgm', track:'none'},
+{t:'fx', set:{chaseUI:0}},
+{t:'nar', x:'我就慢了那么一下。'},
+{t:'nar', x:'皮鞋声，停在了我身后。'},
+{t:'say', c:'qin', p:'smile', x:'下课了，孩子。'},
+{t:'death', cause:'她走路没有声音，但她一直在等你停下。下次，别停。'},
+{t:'label', id:'chase_finale'},
+{t:'fx', set:{chaseUI:0}},
+{t:'bg', img:'xiwen-school-gate'},
+{t:'bgm', track:'chase'},
+{t:'nar', x:'第三遍放学铃，还没响。校门还没「认」我们。'},
+{t:'nar', x:'眼前，是三条路——'},
 {t:'choice', o:[
   {x:'直奔校门口', goto:'ch9_gate'},
   {x:'去校长室避一避（手册第 14 条）', goto:'ch9_office'},
@@ -1857,6 +2976,1262 @@ const SCRIPT = [
 {t:'nar', x:'远在颠倒世界的秦始皇，欣慰地点了点头。'},
 {t:'nar', x:'渗透，成功了。'},
 {t:'end', id:'hidden', title:'隐藏结局《渗透成功》', portrait:'xiwen-smug.webp', x:'世界恢复了，但吸蚊被同化过头了。\n回到主世界，她开始在学校推行中文早操和拱手礼。\n秦始皇的事业，后继有人。'},
+
+/* ================= v3 幕间支线一 · 食堂夜话 ================= */
+{t:'label', id:'side1'},
+{t:'bg', img:'zizi-cafeteria'},
+{t:'bgm', track:'explore'},
+{t:'nar', x:'行动定在明晚。今晚，是最后一顿安生饭。'},
+{t:'nar', x:'食堂的灯只开了一半。里扣占了最角落的一张桌子，把大家的餐盘摆成一排，像检阅。'},
+{t:'nar', x:'坐下之前，食堂墙上的广播，忽然响了一声。'},
+{t:'say', c:'pa', x:'滋——（一段极短的杂音，像有人在很远的地方，清了清嗓子。）'},
+{t:'nar', x:'就一声，没了。大家都当没听见——在这所学校，广播偶尔自己响一下，不算新闻。'},
+{t:'nar', x:'（只有里扣抬头看了一眼喇叭，又很快低下头去。他看那一眼，不像在听广播。像在确认，它有没有在听我们。）'},
+{t:'choice', o:[
+  {x:'帮他把餐盘摆齐', goto:'s1_c1a'},
+  {x:'问他明天的计划靠谱吗', goto:'s1_c1b'},
+  {x:'先给宋屙博夹一筷子菜', goto:'s1_c1c'},
+]},
+{t:'label', id:'s1_c1a'},
+{t:'say', c:'likou', p:'laugh', x:'你看，还是你懂。盘子摆不齐，吃饭都没气势。'},
+{t:'jump', to:'s1_c1m'},
+{t:'label', id:'s1_c1b'},
+{t:'say', c:'likou', p:'signature', x:'计划？我就是计划。哪儿漏了，我拿身体堵。'},
+{t:'jump', to:'s1_c1m'},
+{t:'label', id:'s1_c1c'},
+{t:'say', c:'song', p:'sad', x:'（受宠若惊）谢、谢谢……我自己来，我自己来……'},
+{t:'label', id:'s1_c1m'},
+{t:'say', c:'likou', p:'stand', x:'都坐都坐。丑话说前头：这顿饭，吃的是食堂的，记的是咱自己的账。谁明天掉链子——'},
+{t:'say', c:'song', p:'sad', x:'（小声）吃、吃这里的东西，会不会……被她记上啊。她什么都知道。'},
+{t:'choice', o:[
+  {x:'安慰他：她知道个啥，她又没长嘴', goto:'s1_c2a'},
+  {x:'自己先夹一筷子吃了', goto:'s1_c2b'},
+  {x:'损他：你怂成这样，她懒得记你', goto:'s1_c2c'},
+]},
+{t:'label', id:'s1_c2a'},
+{t:'say', c:'likou', p:'laugh', x:'就是！她知道个啥。她连我中午吃的啥都——（顿住）……应该不知道吧。'},
+{t:'jump', to:'s1_c2m'},
+{t:'label', id:'s1_c2b'},
+{t:'say', c:'likou', p:'laugh', x:'看见没？带头大姐先吃了。都跟上！'},
+{t:'jump', to:'s1_c2m'},
+{t:'label', id:'s1_c2c'},
+{t:'say', c:'song', p:'sad', x:'（居然松了口气）也、也是哈……'},
+{t:'label', id:'s1_c2m'},
+{t:'say', c:'likou', p:'stand', x:'你少吃点。明天万一要跑，你这饭量，跑起来叮当响。'},
+{t:'say', c:'xiwen', p:'stand', x:'里扣，你这嘴，是把明天的遗言都提前说了。'},
+{t:'say', c:'likou', p:'signature', x:'手册上写的，关心同学，要从语言做起。我这叫持证上岗。'},
+{t:'choice', o:[
+  {x:'回损：你那证是食堂发的吧', goto:'s1_c3a'},
+  {x:'问他：明天有几成把握', goto:'s1_c3b'},
+  {x:'给他夹一筷子菜，堵上他的嘴', goto:'s1_c3c'},
+]},
+{t:'label', id:'s1_c3a'},
+{t:'say', c:'likou', p:'laugh', x:'食堂发的怎么了？食堂的证，管饭！'},
+{t:'jump', to:'s1_c3m'},
+{t:'label', id:'s1_c3b'},
+{t:'say', c:'likou', p:'smile', x:'十成。人齐，心齐。剩下的，交给老天爷和广播——广播要是捣乱，我就把喇叭摘了。'},
+{t:'jump', to:'s1_c3m'},
+{t:'label', id:'s1_c3c'},
+{t:'say', c:'likou', p:'laugh', x:'（含糊）唔……你这人，损不过就搞偷袭……（嚼）还挺好吃。'},
+{t:'label', id:'s1_c3m'},
+{t:'nar', x:'阿健端着两杯饮料走过来。走到桌边的时候，他咳了三声。'},
+{t:'nar', x:'咳。咳。咳。'},
+{t:'say', c:'ajian', p:'cough', x:'……不好意思，嗓子痒。'},
+{t:'nar', x:'（三声。他在假阿给身边待久了，连报平安都成了肌肉记忆。）'},
+{t:'nar', x:'（可这儿没有阿给。他咳给谁听呢——咳给自己听吧。提醒自己，还在装。）'},
+{t:'choice', o:[
+  {x:'给他递张纸巾', goto:'s1_c4a'},
+  {x:'盯着他多看两秒', goto:'s1_c4b'},
+  {x:'开玩笑：你这嗓子，是广播传染的', goto:'s1_c4c'},
+]},
+{t:'label', id:'s1_c4a'},
+{t:'say', c:'ajian', p:'smile', x:'（接过去，笑了一下）谢了。'},
+{t:'jump', to:'s1_c4m'},
+{t:'label', id:'s1_c4b'},
+{t:'say', c:'ajian', p:'smile', x:'（不自然地别开脸）……我脸上有饭粒？'},
+{t:'jump', to:'s1_c4m'},
+{t:'label', id:'s1_c4c'},
+{t:'say', c:'ajian', p:'smile', x:'（苦笑）那可治不好。这病，根子深。'},
+{t:'label', id:'s1_c4m'},
+{t:'say', c:'jiuge', p:'stand', x:'我去拿点喝的。你们谁还要？'},
+{t:'nar', x:'九哥起身，走向食堂后门。三分钟后——'},
+{t:'nar', x:'她从食堂正门进来了，手里拿着两瓶饮料，一脸茫然地站在门口，环顾四周。'},
+{t:'say', c:'jiuge', p:'sad', x:'……我怎么从正门回来的？'},
+{t:'say', c:'likou', p:'laugh', x:'你又走散了。这回散得近，从后门散到正门。'},
+{t:'say', c:'jiuge', p:'sad', x:'少废话。验我吗？'},
+{t:'say', c:'xiwen', p:'stand', x:'……验。'},
+{t:'choice', o:[
+  {x:'问她：里扣的外号是什么？', goto:'s1_c5a'},
+  {x:'问她：我偷吃什么，你最清楚', goto:'s1_c5b'},
+  {x:'让她先损里扣一句再说', goto:'s1_c5c'},
+]},
+{t:'label', id:'s1_c5a'},
+{t:'say', c:'jiuge', p:'laugh', x:'魔鬼筋肉扣。扣是门扣的扣，因为他总把门堵上。行了吧？'},
+{t:'jump', to:'s1_c5m'},
+{t:'label', id:'s1_c5b'},
+{t:'say', c:'jiuge', p:'laugh', x:'臭豆腐。行了吧？你每次吃完，还得让我给你善后，味儿散半天。'},
+{t:'jump', to:'s1_c5m'},
+{t:'label', id:'s1_c5c'},
+{t:'say', c:'jiuge', p:'laugh', x:'行。（转向里扣）你，就是个——热心肠的门板。满意了？'},
+{t:'say', c:'likou', p:'laugh', x:'（乐）哎，这损法，是她。'},
+{t:'label', id:'s1_c5m'},
+{t:'say', c:'jiuge', p:'stand', x:'行了吧？'},
+{t:'choice', o:[
+  {x:'行了，坐下吃', goto:'s1_c6m'},
+  {x:'再损她一句：你这路痴还有救吗', goto:'s1_c6b'},
+]},
+{t:'label', id:'s1_c6b'},
+{t:'say', c:'jiuge', p:'laugh', x:'没救了。认命吧，你这辈子得负责捞我。'},
+{t:'label', id:'s1_c6m'},
+{t:'say', c:'xiwen', p:'smile', x:'行了行了。你就是化成灰，都是真的。'},
+{t:'say', c:'jiuge', p:'laugh', x:'呸，晦气。吃东西。'},
+{t:'nar', x:'就在这时，食堂门口飘进来一个人。糖饼端着餐盘，目不斜视，走到靠窗的位置，坐下，先把餐巾铺好。'},
+{t:'say', c:'tang', p:'stand', x:'各位晚上好。用餐愉快。注意营养均衡。'},
+{t:'nar', x:'他说完，端端正正地开始吃饭。刀叉拿得标准，嚼东西不出声，吃一口，擦一下嘴角。'},
+{t:'say', c:'song', p:'sad', x:'（压低声音）他、他刚才……是不是一个字都没说错……'},
+{t:'say', c:'likou', p:'smile', x:'（压低声音）嗯。礼貌得我想给他鞠个躬。'},
+{t:'say', c:'xiwen', p:'stand', x:'（真正的糖饼坐下来第一句话应该是「神了，这食堂居然有夜宵」。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（手册不会写这一条。但这一条，比手册还准。）'},
+{t:'nar', x:'没人再说话。那一角，刀叉轻响——一下，一下，规矩得像节拍器。'},
+{t:'choice', o:[
+  {x:'起身，假装去添饭，从他身边过', goto:'s1_c7a'},
+  {x:'隔空喊他：糖饼！C盘满了！', goto:'s1_c7b'},
+  {x:'装作没事，继续吃饭', goto:'s1_c7c'},
+]},
+{t:'label', id:'s1_c7a'},
+{t:'nar', x:'我从他身边过的时候，他抬头冲我点了一下头，礼数周全，眼睛里没有一点波澜。像看一个，登记在册的同学。'},
+{t:'jump', to:'s1_c7m'},
+{t:'label', id:'s1_c7b'},
+{t:'say', c:'tang', p:'smile', x:'（抬头，平静地）同学，食堂里请不要大声喧哗。'},
+{t:'jump', to:'s1_c7m'},
+{t:'label', id:'s1_c7c'},
+{t:'nar', x:'我把一口饭嚼了很久。久到那一角的刀叉声，停了。他吃完，收好餐盘，走了。全程，像一堂饮食礼仪的示范课。'},
+{t:'label', id:'s1_c7m'},
+{t:'nar', x:'吃得差不多了，该收拾了。'},
+{t:'choice', o:[
+  {x:'帮里扣收拾他那一摞餐盘', goto:'s1_c8a', collect:4},
+  {x:'直接走，不收拾了', goto:'s1_c8m'},
+]},
+{t:'label', id:'s1_c8a'},
+{t:'say', c:'likou', p:'smile', x:'放着放着，我来。你们那小细胳膊，端两个盘子就晃。'},
+{t:'nar', x:'他把餐盘一个个摞起来。最底下那个盘子，压着一张纸——对折的，露出半截，字迹工工整整。'},
+{t:'say', c:'likou', p:'smile', x:'这字儿……跟手册上的，又是一个人的吧。'},
+{t:'say', c:'xiwen', p:'stand', x:'（我没说话，把那页纸收好了。）'},
+{t:'label', id:'s1_c8m'},
+{t:'nar', x:'散场的时候，高玩来了。'},
+{t:'bg', img:'tangbing-burger-knife-fork'},
+{t:'nar', x:'她站在体育馆那边的阴影里看了很久，才端着一个小碗走过来，径直坐到里扣对面。'},
+{t:'choice', o:[
+  {x:'装作没看见，继续收拾', goto:'s1_c9a'},
+  {x:'轻声提醒里扣', goto:'s1_c9b'},
+  {x:'凑过去一起坐', goto:'s1_c9c'},
+]},
+{t:'label', id:'s1_c9a'},
+{t:'nar', x:'我把头低下，假装研究餐盘上的花纹。'},
+{t:'jump', to:'s1_c9m'},
+{t:'label', id:'s1_c9b'},
+{t:'say', c:'likou', p:'smile', x:'（头也不抬）知道。坐吧，她又不是头一回了。'},
+{t:'jump', to:'s1_c9m'},
+{t:'label', id:'s1_c9c'},
+{t:'say', c:'jiuge', p:'laugh', x:'（把我拽回去，压低声音）你凑什么热闹。坐着。'},
+{t:'label', id:'s1_c9m'},
+{t:'say', c:'gaowan', p:'stand', x:'里扣。这个，给你。'},
+{t:'nar', x:'碗里是热的。她把碗推过去之前，对着里扣，认认真真行了个拱手礼。'},
+{t:'say', c:'gaowan', p:'serious', x:'礼、礼数要周全……老师是这么教的。'},
+{t:'say', c:'likou', p:'smile', x:'（愣住）……你这礼，行的还挺标准。'},
+{t:'say', c:'gaowan', p:'smile', x:'（眼睛亮起来）真的吗？那、那我教得好，还是学得好？'},
+{t:'say', c:'likou', p:'smile', x:'……都有吧。'},
+{t:'nar', x:'高玩笑起来。不是拉拉队长那种对着全场观众的笑。是只对着一个人的、有点笨拙的笑。'},
+{t:'say', c:'gaowan', p:'serious', x:'里扣，明天……明天你们要去做危险的事，对不对。'},
+{t:'say', c:'likou', p:'smile', x:'谁说的。明天没事，明天大家吃食堂。'},
+{t:'say', c:'gaowan', p:'serious', x:'你骗人。你一骗人，就不损人了。'},
+{t:'nar', x:'里扣没接话。他把那碗热的推回去一半。'},
+{t:'say', c:'likou', p:'smile', x:'分你一半。我吃不完。'},
+{t:'say', c:'gaowan', p:'smile', x:'你骗人！你明明最能吃了！'},
+{t:'say', c:'likou', p:'laugh', x:'……那你帮我吃点。求你了。'},
+{t:'choice', o:[
+  {x:'别出声，看着', goto:'s1_c10a'},
+  {x:'轻轻咳一声，提醒他们时间', goto:'s1_c10b'},
+  {x:'拉宋屙博先撤', goto:'s1_c10c'},
+]},
+{t:'label', id:'s1_c10a'},
+{t:'nar', x:'我看着他们你一勺我一勺，像看着一件不该出现在这种地方的东西——干净的。'},
+{t:'jump', to:'s1_c10m'},
+{t:'label', id:'s1_c10b'},
+{t:'say', c:'likou', p:'smile', x:'（抬头，冲我）知道了知道了，查寝的。'},
+{t:'jump', to:'s1_c10m'},
+{t:'label', id:'s1_c10c'},
+{t:'say', c:'song', p:'sad', x:'（被拽着，小声）我、我还没吃饱……'},
+{t:'label', id:'s1_c10m'},
+{t:'nar', x:'他们两个分一碗东西，分了很久。久到宋屙博都看困了。'},
+{t:'say', c:'song', p:'sad', x:'（小声）她、她不是……'},
+{t:'say', c:'xiwen', p:'stand', x:'（小声）她是假的。爱是真的。这两件事，在这儿一点都不矛盾。'},
+{t:'say', c:'xiwen', p:'stand', x:'（这也是这个世界最坏的地方——它连人家的喜欢，都一并偷走了，还用得理直气壮。）'},
+{t:'nar', x:'夜深了。往回走的时候，里扣落在最后。他手里端着一份打包好的吃的，放在了值班室的窗台上。'},
+{t:'say', c:'xiwen', p:'stand', x:'给谁的？'},
+{t:'say', c:'likou', p:'smile', x:'不知道。万一……万一有人今晚没饭吃呢。'},
+{t:'nar', x:'他说完就走了，背影在走廊的灯下晃了晃。'},
+{t:'choice', o:[
+  {x:'跟上去，问他到底在想什么', goto:'s1_c11a'},
+  {x:'什么都不说，默默回宿舍', goto:'s1_c11b'},
+  {x:'回食堂，再添一份放在旁边', goto:'s1_c11c'},
+]},
+{t:'label', id:'s1_c11a'},
+{t:'say', c:'likou', p:'laugh', x:'（笑）没想啥。就是觉得，这学校这么大，总有人，是饿着肚子睡的。'},
+{t:'jump', to:'s1_c11m'},
+{t:'label', id:'s1_c11b'},
+{t:'nar', x:'我没追上他。有些话，说明天再说吧。'},
+{t:'jump', to:'s1_c11m'},
+{t:'label', id:'s1_c11c'},
+{t:'nar', x:'两份吃的，并排放在窗台上，冒着热气。值班室里，黑着灯。'},
+{t:'label', id:'s1_c11m'},
+{t:'nar', x:'（广播室的方向，黑着。窗台上那份吃的，还冒着热气。）'},
+{t:'sideend', id:'side1', title:'幕间 · 食堂夜话（完）', x:'有些话，说明天再说吧。'},
+
+/* ================= v3 幕间支线二 · 储物柜 ================= */
+{t:'label', id:'side2'},
+{t:'bg', img:'zizi-locker-hallway'},
+{t:'bgm', track:'tension'},
+{t:'nar', x:'半夜，我又听见了敲声。'},
+{t:'nar', x:'咚。咚。咚。停一停。咚。咚。咚。'},
+{t:'nar', x:'不是求救的敲法。求救的人会一直敲，敲到没力气。这声音有停顿，有章法，像——在查岗。'},
+{t:'choice', o:[
+  {x:'数他的停顿', goto:'s2_c1a'},
+  {x:'掏出手机录下来', goto:'s2_c1b'},
+  {x:'直接往前走', goto:'s2_c1c'},
+]},
+{t:'label', id:'s2_c1a'},
+{t:'nar', x:'三下，停十秒。再三下。准得像钟表。他不是被关慌了的人，他是……在数时间的人。'},
+{t:'jump', to:'s2_c1m'},
+{t:'label', id:'s2_c1b'},
+{t:'nar', x:'录音键刚按下去，敲声停了。安静里，只剩下我自己的呼吸声，被手机录了进去。'},
+{t:'jump', to:'s2_c1m'},
+{t:'label', id:'s2_c1c'},
+{t:'nar', x:'我往前走了两步，敲声立刻停了。整排柜子，像被按了暂停。'},
+{t:'label', id:'s2_c1m'},
+{t:'nar', x:'身后有脚步声。我回头——是里扣，披着外套，手里还端着个搪瓷缸子。'},
+{t:'say', c:'likou', p:'stand', x:'你也听见了？'},
+{t:'say', c:'xiwen', p:'stand', x:'你怎么在这儿？'},
+{t:'say', c:'likou', p:'smile', x:'睡不着，出来遛遛食。（把缸子往身后藏了藏）……行吧，我也是来听的。这都第三晚了。'},
+{t:'choice', o:[
+  {x:'损他：你这胆子，还敢半夜出来', goto:'s2_c2a'},
+  {x:'认怂：正好，我一个人有点怵', goto:'s2_c2b'},
+  {x:'问他：你手电呢，借我照照', goto:'s2_c2c'},
+]},
+{t:'label', id:'s2_c2a'},
+{t:'say', c:'likou', p:'laugh', x:'（压低声音）我这是给自己壮胆呢。你懂啥，一个人怕，两个人就不叫怕了，叫——夜巡。'},
+{t:'jump', to:'s2_c2m'},
+{t:'label', id:'s2_c2b'},
+{t:'say', c:'likou', p:'laugh', x:'（松了口气的样子）哎，你早说啊。我也怵。咱俩这叫，双怵。'},
+{t:'jump', to:'s2_c2m'},
+{t:'label', id:'s2_c2c'},
+{t:'say', c:'likou', p:'smile', x:'没带。（把手一张）我这体格，往这一站，就是个路灯。'},
+{t:'label', id:'s2_c2m'},
+{t:'say', c:'likou', p:'stand', x:'说正经的。这声音，不对。'},
+{t:'say', c:'xiwen', p:'stand', x:'怎么不对？'},
+{t:'say', c:'likou', p:'stand', x:'被关住的人敲门，是求人开。这声音……是在里头待习惯了的人，敲的。像我姥爷敲烟袋锅，习惯了，改不了。'},
+{t:'choice', o:[
+  {x:'追问：待习惯了？什么意思', goto:'s2_c3a'},
+  {x:'听他的：那咱别打扰人家', goto:'s2_c3b'},
+  {x:'换个问法：你来三晚，敲回去过吗', goto:'s2_c3c'},
+]},
+{t:'label', id:'s2_c3a'},
+{t:'say', c:'likou', p:'stand', x:'意思就是——他不是在等人放他出去。他是在里头，过日子呢。'},
+{t:'jump', to:'s2_c3m'},
+{t:'label', id:'s2_c3b'},
+{t:'say', c:'likou', p:'smile', x:'（挠头）也是。人家敲人家的，咱听咱的，井水不犯河水。'},
+{t:'jump', to:'s2_c3m'},
+{t:'label', id:'s2_c3c'},
+{t:'say', c:'likou', p:'stand', x:'（沉默两秒）……敲过。第一晚，我敲了两下。里头，立刻回了三下。比我的，还整齐。'},
+{t:'label', id:'s2_c3m'},
+{t:'nar', x:'咚。'},
+{t:'nar', x:'就一下。整排柜子，只响了一下。像点名点到一半，被人打断了。'},
+{t:'say', c:'likou', p:'stand', x:'（气声）……来了。'},
+{t:'choice', o:[
+  {x:'敲回去，一下', goto:'s2_c4a'},
+  {x:'贴到最近的那扇柜门上听', goto:'s2_c4b'},
+  {x:'出声问：是谁？', goto:'s2_c4c'},
+]},
+{t:'label', id:'s2_c4a'},
+{t:'nar', x:'我敲了一下。隔了三秒，里头回了两下。轻轻的。像在说：知道了。'},
+{t:'jump', to:'s2_c4m'},
+{t:'label', id:'s2_c4b'},
+{t:'nar', x:'柜门凉得刺骨。贴上去的一瞬间，我听见里面有人，轻轻地，把呼吸放慢了——跟我同步。'},
+{t:'jump', to:'s2_c4m'},
+{t:'label', id:'s2_c4c'},
+{t:'say', c:'guizhong', x:'（闷闷的，像隔着一层水）……值班的。'},
+{t:'label', id:'s2_c4m'},
+{t:'say', c:'guizhong', x:'（柜子里，声音闷闷的）别敲了。敲多了，查岗的该来了。'},
+{t:'say', c:'likou', p:'stand', x:'（压着嗓子）兄弟，你……你是谁啊？'},
+{t:'say', c:'guizhong', x:'我是谁？（轻笑了一声）我以前是……算了。你们外头的，管我叫什么的都有。'},
+{t:'say', c:'guizhong', x:'现在我是值班的。夜里敲一敲，报个平安。证明……证明我们还在。'},
+{t:'choice', o:[
+  {x:'追问：「你们」？里面不止你一个？', goto:'s2_c5a'},
+  {x:'先稳住他：我们没有恶意', goto:'s2_c5b'},
+  {x:'看里扣一眼', goto:'s2_c5c'},
+]},
+{t:'label', id:'s2_c5a'},
+{t:'say', c:'guizhong', x:'（安静了一下）这一排，都是。睡着的，是我们。醒着敲门的，是我。'},
+{t:'jump', to:'s2_c5m'},
+{t:'label', id:'s2_c5b'},
+{t:'say', c:'guizhong', x:'（轻笑）有恶意的，不会先敲门。你们敲门的手，抖着呢。我听得出来。'},
+{t:'jump', to:'s2_c5m'},
+{t:'label', id:'s2_c5c'},
+{t:'say', c:'likou', p:'stand', x:'（对柜子，声音放得特别轻）兄弟，你说句话，我们能帮啥？'},
+{t:'label', id:'s2_c5m'},
+{t:'say', c:'xiwen', p:'stand', x:'（我突然想通了。手册第 6 条：储物柜里的敲声，是管道共振，不要理会。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（管道不会回话。管道不会值班。这条规则不是解释，是封口。）'},
+{t:'say', c:'guizhong', x:'我是被换下来的。'},
+{t:'say', c:'guizhong', x:'那天，他们把我塞进来，说，等「我」学会了我，就放我出去。后来我听见「我」在外面，学我走路，学我说话，学得越来越像。'},
+{t:'say', c:'guizhong', x:'学到最后，老师说：可以了。'},
+{t:'say', c:'guizhong', x:'然后，就没有人再提放我出去的事了。'},
+{t:'choice', o:[
+  {x:'问他：白天在外面的那个，是谁？', goto:'s2_c6a'},
+  {x:'问他：谁来查岗？', goto:'s2_c6b'},
+  {x:'问他：你恨吗？', goto:'s2_c6c'},
+]},
+{t:'label', id:'s2_c6a'},
+{t:'say', c:'guizhong', x:'是我。又不是我。他用我的脸，替我活着呢。活得比我好——没人把他关柜子里。'},
+{t:'jump', to:'s2_c6m'},
+{t:'label', id:'s2_c6b'},
+{t:'say', c:'guizhong', x:'穿皮鞋的那个。脚步声，轻轻的。她有时候停下来，听一听，记一记。像老师查寝。'},
+{t:'jump', to:'s2_c6m'},
+{t:'label', id:'s2_c6c'},
+{t:'say', c:'guizhong', x:'（想了很久）……恨不动了。恨也得吃饭。柜子里，没饭。'},
+{t:'label', id:'s2_c6m'},
+{t:'nar', x:'里扣没说话。他低着头，把手贴在胸口，轻轻地，敲了三下。'},
+{t:'say', c:'likou', p:'stand', x:'（气声）兄弟，你听见没。外头也有人，敲着呢。'},
+{t:'say', c:'guizhong', x:'（很久，闷闷地）……听见了。'},
+{t:'say', c:'guizhong', x:'你们走吧。走的时候，脚步轻点。睡着的那几个，胆子小。'},
+{t:'choice', o:[
+  {x:'安慰里扣：他会出来的', goto:'s2_c7a'},
+  {x:'问柜中人：你的柜子，是几号？', goto:'s2_c7b'},
+  {x:'问他：怎么才能把你们放出来？', goto:'s2_c7c'},
+]},
+{t:'label', id:'s2_c7a'},
+{t:'say', c:'likou', p:'smile', x:'（哑着嗓子）嗯。等这事完了，我头一个来开这排柜子。拿撬棍来。'},
+{t:'jump', to:'s2_c7m'},
+{t:'label', id:'s2_c7b'},
+{t:'say', c:'guizhong', x:'没号。这排柜子，都没号。有号的，是学生的。我们……是库存。'},
+{t:'jump', to:'s2_c7m'},
+{t:'label', id:'s2_c7c'},
+{t:'say', c:'guizhong', x:'（轻笑）把外面的「我们」，一个一个认出来。认全了，这排柜子，自己就开了。——老师是这么说的。她说话，从来算数。'},
+{t:'label', id:'s2_c7m'},
+{t:'say', c:'guizhong', x:'对了。你们要是见到外面那个「我」——'},
+{t:'say', c:'guizhong', x:'别告诉他，我还敲门。他知道了，该睡不着了。他睡不好，就要露馅。露馅了，老师又要换人。'},
+{t:'say', c:'guizhong', x:'换来换去，柜子里，就更挤了。'},
+{t:'choice', o:[
+  {x:'追问：外面那个「你」，是哪一个？', goto:'s2_c8a'},
+  {x:'后退一步', goto:'s2_c8b'},
+  {x:'喊九哥过来一起听', goto:'s2_c8c'},
+]},
+{t:'label', id:'s2_c8a'},
+{t:'say', c:'guizhong', x:'（笑）你猜呢。你们不是，都在猜吗。'},
+{t:'jump', to:'s2_c8m'},
+{t:'label', id:'s2_c8b'},
+{t:'say', c:'likou', p:'stand', x:'（拉住我，低声）别退。他没恶意。他要有恶意，早把查岗的招来了。'},
+{t:'jump', to:'s2_c8m'},
+{t:'label', id:'s2_c8c'},
+{t:'nar', x:'话没喊出口，走廊那头先有了动静——手电光，一晃一晃的。是九哥。'},
+{t:'label', id:'s2_c8m'},
+{t:'nar', x:'走廊那头，手电光晃过来。九哥举着手电，另一只手还揉着眼睛。'},
+{t:'say', c:'jiuge', p:'flashlight', x:'大半夜的，你俩在这儿当门神呢？'},
+{t:'say', c:'likou', p:'laugh', x:'嘘——你听。'},
+{t:'nar', x:'整排柜子，安安静静。一声都没有。'},
+{t:'say', c:'jiuge', p:'stand', x:'听啥？啥也没有啊。'},
+{t:'say', c:'xiwen', p:'stand', x:'（他不敲了。值班的，躲生人。）'},
+{t:'choice', o:[
+  {x:'拦住九哥，别让她乱照', goto:'s2_c9a'},
+  {x:'让她照，正好看看柜子', goto:'s2_c9b'},
+  {x:'拉着她赶紧走', goto:'s2_c9c'},
+]},
+{t:'label', id:'s2_c9a'},
+{t:'say', c:'jiuge', p:'sad', x:'（把手电放低）……行吧。你们这表情，怪吓人的。'},
+{t:'jump', to:'s2_c9m'},
+{t:'label', id:'s2_c9b'},
+{t:'nar', x:'手电扫过一排柜门。每扇门上都贴着小标签，写着名字——有几个名字，我认得。有一个，是今天白天，还在跟我说话的人。'},
+{t:'jump', to:'s2_c9m'},
+{t:'label', id:'s2_c9c'},
+{t:'say', c:'jiuge', p:'sad', x:'哎哎哎，我自己会走——你们肯定有事瞒我。'},
+{t:'label', id:'s2_c9m'},
+{t:'say', c:'xiwen', p:'stand', x:'九哥，我问你个事。这排柜子，你半夜路过，听见过动静吗？'},
+{t:'say', c:'jiuge', p:'stand', x:'动静？（想了想）没有。我路痴，半夜从不走这条路。'},
+{t:'say', c:'jiuge', p:'stand', x:'（顿了顿）不过有一次，我迷路摸到这儿，听见有人在里头……哼歌。哼的是早操的调子，慢悠悠的。怪好听的。'},
+{t:'choice', o:[
+  {x:'打住，别让她再说了', goto:'s2_c10a'},
+  {x:'叮嘱她：以后听见，就当没听见', goto:'s2_c10b'},
+  {x:'反问她：你就不怕？', goto:'s2_c10c'},
+]},
+{t:'label', id:'s2_c10a'},
+{t:'say', c:'jiuge', p:'sad', x:'（莫名其妙）……我说错啥了？'},
+{t:'jump', to:'s2_c10m'},
+{t:'label', id:'s2_c10b'},
+{t:'say', c:'jiuge', p:'stand', x:'（认真点头）嗯。你们也是。半夜的动静，听多了不好。我奶奶说的。'},
+{t:'jump', to:'s2_c10m'},
+{t:'label', id:'s2_c10c'},
+{t:'say', c:'jiuge', p:'laugh', x:'怕啥。他哼他的，我走我的。这学校怪东西多了，排队怕，怕不过来。'},
+{t:'label', id:'s2_c10m'},
+{t:'nar', x:'往回走的时候，我注意到最下层的一格柜门，没关严，露着一条缝。'},
+{t:'choice', o:[
+  {x:'拉开最下层那一格看看', goto:'s2_c11a', collect:5},
+  {x:'不看了，走', goto:'s2_c11m'},
+]},
+{t:'label', id:'s2_c11a'},
+{t:'nar', x:'里面没有人。只有一本作业本，和一页对折的纸。作业本的封面上，名字写得很正，一笔一划，像刚练完字的人写的。'},
+{t:'nar', x:'那页纸，我收好了。'},
+{t:'label', id:'s2_c11m'},
+{t:'nar', x:'走回宿舍的路上，里扣一直没说话。快到门口的时候，他停下来，望着储物柜走廊的方向。'},
+{t:'say', c:'likou', p:'smile', x:'吸蚊，你说明天……明天咱们要是成了，先开柜子，还是先吃饭？'},
+{t:'choice', o:[
+  {x:'说实话：先开柜子', goto:'s2_c12a'},
+  {x:'瞒着他：先吃饭，你请', goto:'s2_c12b'},
+  {x:'反问他：你怕不怕，明天之后没人敲门了', goto:'s2_c12c'},
+]},
+{t:'label', id:'s2_c12a'},
+{t:'say', c:'likou', p:'laugh', x:'（笑出声）对喽。这才像话。'},
+{t:'jump', to:'s2_c12m'},
+{t:'label', id:'s2_c12b'},
+{t:'say', c:'likou', p:'laugh', x:'行，我请。吃红烧肉——（顿住，自己先笑了）得，换个菜。'},
+{t:'jump', to:'s2_c12m'},
+{t:'label', id:'s2_c12c'},
+{t:'say', c:'likou', p:'smile', x:'（望着走廊，轻声）怕。所以明天，必须成。'},
+{t:'label', id:'s2_c12m'},
+{t:'nar', x:'（那天夜里，我躺下之后，好像又听见了敲声。咚。咚。咚。停一停。咚。咚。咚。很远，很轻，像有人在替我们，数着剩下的时间。）'},
+{t:'sideend', id:'side2', title:'幕间 · 储物柜（完）', x:'值班的，还在敲。'},
+
+/* ================= v3 幕间支线三 · 广播室外 ================= */
+{t:'label', id:'side3'},
+{t:'bg', img:'ajian-follower-lookout'},
+{t:'bgm', track:'tension'},
+{t:'nar', x:'（阿健视角。）跟在阿给身后第三十七天，我学会了一件事：走路的时候，先迈哪只脚，是会死人的。'},
+{t:'say', c:'agei', p:'stand', x:'阿健。烟。'},
+{t:'nar', x:'他站在走廊中间，手插在兜里，下巴微微抬着，等我。'},
+{t:'choice', o:[
+  {x:'立刻递烟', goto:'s3_c1a'},
+  {x:'故意磨蹭两秒', goto:'s3_c1b'},
+  {x:'假装没带，摸遍口袋', goto:'s3_c1c'},
+]},
+{t:'label', id:'s3_c1a'},
+{t:'say', c:'agei', p:'smile', x:'嗯。懂事。'},
+{t:'jump', to:'s3_c1m'},
+{t:'label', id:'s3_c1b'},
+{t:'say', c:'agei', p:'smile', x:'（眯起眼）你今天，慢了。'},
+{t:'say', c:'ajian', p:'smile', x:'兜深。烟掉底下了。'},
+{t:'jump', to:'s3_c1m'},
+{t:'label', id:'s3_c1c'},
+{t:'say', c:'ajian', p:'smile', x:'给哥，我……我好像忘带了。'},
+{t:'say', c:'agei', p:'smile', x:'（盯了我三秒，忽然笑了）下次，别忘。'},
+{t:'label', id:'s3_c1m'},
+{t:'nar', x:'我把烟递过去。他接了，叼上，没点，先冲我点了点头。'},
+{t:'say', c:'agei', p:'smile', x:'谢谢配合。'},
+{t:'nar', x:'我愣了一下。'},
+{t:'nar', x:'（谢谢配合。真的阿给，从我手里抢烟抢了三年，一次都没说过谢。他抢烟的时候，眼睛看着别处，嘴里骂骂咧咧，抢完就走，像那是他应得的。）'},
+{t:'nar', x:'（这个「阿给」，抢烟之前会等我，抢完会道谢。礼数，一天比一天周全。）'},
+{t:'nar', x:'（他在学习。学怎么当一个，更懂事的阿给。）'},
+{t:'choice', o:[
+  {x:'攥紧拳头，压下那股凉意', goto:'s3_c2a'},
+  {x:'盯着他的脚看', goto:'s3_c2b'},
+  {x:'掏出小本子，假装记东西', goto:'s3_c2c'},
+]},
+{t:'label', id:'s3_c2a'},
+{t:'nar', x:'我把拳头攥在兜里，攥得指甲掐进肉里。疼点好。疼，就不抖。'},
+{t:'jump', to:'s3_c2m'},
+{t:'label', id:'s3_c2b'},
+{t:'nar', x:'右脚。他迈的是右脚。'},
+{t:'nar', x:'（真的阿给是左撇子，走路先迈左脚，急了还会同手同脚。这个，永远先迈右脚，稳得像尺子量过。）'},
+{t:'jump', to:'s3_c2m'},
+{t:'label', id:'s3_c2c'},
+{t:'say', c:'agei', p:'smile', x:'记什么呢？'},
+{t:'say', c:'ajian', p:'notebook', x:'记……记你爱抽哪个牌子，怕买错。'},
+{t:'say', c:'agei', p:'smile', x:'（笑）你还挺上心。'},
+{t:'label', id:'s3_c2m'},
+{t:'say', c:'agei', p:'smile', x:'你老盯着我脚干什么？'},
+{t:'choice', o:[
+  {x:'蹲下系鞋带，岔过去', goto:'s3_c3a'},
+  {x:'把目光移开，装没事', goto:'s3_c3b'},
+  {x:'借记本子掩护，写下时间地点', goto:'s3_c3c'},
+]},
+{t:'label', id:'s3_c3a'},
+{t:'say', c:'ajian', p:'kneel', x:'鞋带松了。给哥，你先走，我系完追你。'},
+{t:'nar', x:'他看了我两秒，迈着右脚，走了。'},
+{t:'jump', to:'s3_c3m'},
+{t:'label', id:'s3_c3b'},
+{t:'say', c:'ajian', p:'smile', x:'没、没有。你鞋挺好看的。'},
+{t:'say', c:'agei', p:'smile', x:'（低头看了看自己的鞋）……是吗。'},
+{t:'jump', to:'s3_c3m'},
+{t:'label', id:'s3_c3c'},
+{t:'nar', x:'我把本子翻到新的一页，写下：今天，他问了我鞋的事。字迹故意写得潦草，像记账。'},
+{t:'label', id:'s3_c3m'},
+{t:'nar', x:'我数了三秒。三秒之内，他没有回头。'},
+{t:'nar', x:'真的阿给，永远不会给我这三秒。他走路的时候，总要回头骂我一句「磨蹭什么」。'},
+{t:'say', c:'agei', p:'smile', x:'（远处，头也不回）跟上。'},
+{t:'nar', x:'就两个字。这个「阿给」，说话越来越少，礼数越来越多。像一件衣服，正在被慢慢改小。'},
+{t:'choice', o:[
+  {x:'陪着笑，跟上去', goto:'s3_c4a'},
+  {x:'借口去厕所，溜开一分钟', goto:'s3_c4b'},
+  {x:'试探他：给哥，你最近，怎么客气了', goto:'s3_c4c'},
+]},
+{t:'label', id:'s3_c4a'},
+{t:'say', c:'ajian', p:'smile', x:'哎，来了来了。'},
+{t:'jump', to:'s3_c4m'},
+{t:'label', id:'s3_c4b'},
+{t:'say', c:'ajian', p:'smile', x:'给哥，我去趟厕所，马上回来。'},
+{t:'say', c:'agei', p:'smile', x:'去吧。（顿了顿）快点。'},
+{t:'jump', to:'s3_c4m'},
+{t:'label', id:'s3_c4c'},
+{t:'say', c:'agei', p:'smile', x:'（停下脚步，看我）客气？（笑了笑）老师说，要懂礼貌。'},
+{t:'say', c:'ajian', p:'smile', x:'（我后背一下子全是汗）……老师说得对。'},
+{t:'label', id:'s3_c4m'},
+{t:'bg', img:'agei-bully-mosquito'},
+{t:'nar', x:'后来我们去了楼梯间。他在那儿等人，我站在他侧后方，半步。'},
+{t:'nar', x:'有个女生抱着一摞书路过，书掉了两本。他弯腰，帮她捡了起来，码整齐，递过去。'},
+{t:'say', c:'agei', p:'smile', x:'拿好。下次，慢点走。'},
+{t:'nar', x:'女生道了谢，小跑着走了。'},
+{t:'nar', x:'（我站在旁边，手脚冰凉。真的阿给要是看见书掉了，会先笑，再看心情，心情好了，拿脚给人家拨到一边去。）'},
+{t:'nar', x:'（这个，在学着做一个「好人」。学得，太用力了。）'},
+{t:'nar', x:'我咳了三声。咳给楼下的人听的——吸蚊他们如果在附近，就该知道：他今天，不对劲的程度又加深了。'},
+{t:'choice', o:[
+  {x:'再咳三声，确认信号送到', goto:'s3_c5a'},
+  {x:'把信号写在胳膊上，防着忘', goto:'s3_c5b'},
+  {x:'掐自己一下，提醒自己别露馅', goto:'s3_c5c'},
+]},
+{t:'label', id:'s3_c5a'},
+{t:'nar', x:'咳。咳。咳。楼下没有回应。但我知道，有人在听。这就够了。'},
+{t:'jump', to:'s3_c5m'},
+{t:'label', id:'s3_c5b'},
+{t:'nar', x:'我在胳膊上划了三道。浅浅的。晚上洗澡的时候会看到——看到，就想起今天。'},
+{t:'jump', to:'s3_c5m'},
+{t:'label', id:'s3_c5c'},
+{t:'nar', x:'我掐了自己大腿一下。疼。这张脸，这个笑，都得撑住。'},
+{t:'label', id:'s3_c5m'},
+{t:'bg', img:'didi-broadcast-room', cls:'dim'},
+{t:'nar', x:'夜里，我一个人摸到广播室这一层。不是办事，就是……想听一耳朵。听说那小子被关在这儿。关了很多天了。'},
+{t:'nar', x:'门关着。器材堆在门边。我把耳朵贴在门缝上。'},
+{t:'say', c:'didi', p:'call', x:'（门里，闷闷的，很小声）……四十七。四十八。四十九……'},
+{t:'nar', x:'（他在数数。数得很慢，很稳。像怕数完了，就没事做了。）'},
+{t:'say', c:'didi', p:'call', x:'（门里）……数到一百，我姐就来了。数不到，她也来。她说过的。'},
+{t:'choice', o:[
+  {x:'隔着门，轻轻敲两下', goto:'s3_c6a'},
+  {x:'把时间记在小本子上', goto:'s3_c6b'},
+  {x:'把兜里的糖，顺着门缝塞进去', goto:'s3_c6c'},
+]},
+{t:'label', id:'s3_c6a'},
+{t:'say', c:'didi', p:'call', x:'（门里，猛地安静，然后压低了，急急地）谁？！……你别出声，我也不出声，咱俩就当，互相没听见过。'},
+{t:'jump', to:'s3_c6m'},
+{t:'label', id:'s3_c6b'},
+{t:'nar', x:'我写下：今晚，他数到四十九，还在数。字写得歪歪扭扭，手在抖。'},
+{t:'jump', to:'s3_c6m'},
+{t:'label', id:'s3_c6c'},
+{t:'nar', x:'门缝窄，糖塞到一半，卡住了。里头窸窸窣窣，他把糖抠了进去。然后是很轻很轻的一声：……谢了。'},
+{t:'label', id:'s3_c6m'},
+{t:'nar', x:'我没忍住，笑出了一点声。'},
+{t:'nar', x:'然后，走廊尽头，皮鞋声响了。'},
+{t:'nar', x:'不急，不缓，一步，一步。'},
+{t:'choice', o:[
+  {x:'塞进器材柜和墙的缝里', goto:'s3_c7a'},
+  {x:'迎上去，装作路过', goto:'s3_c7b'},
+  {x:'贴墙站好，低头', goto:'s3_c7c'},
+]},
+{t:'label', id:'s3_c7a'},
+{t:'nar', x:'我把自己塞进缝里，器材柜的铁皮贴着后背，凉得像冰。'},
+{t:'jump', to:'s3_c7m'},
+{t:'label', id:'s3_c7b'},
+{t:'say', c:'ajian', p:'smile', x:'（迎上去，刚要开口——）'},
+{t:'jump', to:'s3_c7m'},
+{t:'label', id:'s3_c7c'},
+{t:'nar', x:'我把头低下去，看着自己的脚尖。脚尖旁边，是她的影子，先到的。'},
+{t:'label', id:'s3_c7m'},
+{t:'say', c:'qin', p:'smile', x:'（远处，温和地）这么晚了，谁在广播室门口？'},
+{t:'nar', x:'我从器材柜和墙的缝里，把自己挤出来，站直，先行了个礼。'},
+{t:'say', c:'ajian', p:'stand', x:'老师，是我。睡不着，瞎转转。'},
+{t:'say', c:'qin', p:'smile', x:'睡不着？（她看了我一会儿，目光在我脸上停了停，又滑到我的嗓子那儿）你最近，老咳嗽。'},
+{t:'say', c:'ajian', p:'cough', x:'（心里咯噔一下）嗓子……嗓子不好，老毛病了。'},
+{t:'say', c:'qin', p:'smile', x:'嗓子，要爱惜。（她顿了顿）有些话，咳出来，就收不回去了。'},
+{t:'nar', x:'（她知道。她什么都知道。她只是在等——等我自己，把暗语咳完，或者，把自己咳漏。）'},
+{t:'say', c:'didi', p:'call', x:'（门里，忽然，闷闷地）……六十三。六十四……'},
+{t:'nar', x:'（那小子还在数。声音不大，但整层楼都听得见。）'},
+{t:'say', c:'qin', p:'smile', x:'（听着数数声，微微笑了）这孩子，数数有进步。刚来的时候，数到二十就哭。现在能数到六十多了。'},
+{t:'say', c:'qin', p:'smile', x:'你姐姐，教得很好。'},
+{t:'nar', x:'她说完，转身走了。皮鞋声，一步，一步，远了。'},
+{t:'nar', x:'我扶着器材柜，慢慢蹲了下去。腿，软得站不住。'},
+{t:'choice', o:[
+  {x:'蹲一会儿，喘口气', goto:'s3_c8a'},
+  {x:'摸出小本子，写纸条', goto:'s3_c8b'},
+  {x:'再贴到门缝上，听一耳朵', goto:'s3_c8c'},
+]},
+{t:'label', id:'s3_c8a'},
+{t:'nar', x:'我蹲了很久。久到数数声数到了一百，又从一开始。'},
+{t:'jump', to:'s3_c8m'},
+{t:'label', id:'s3_c8b'},
+{t:'nar', x:'我的手抖得握不住笔，字像蚯蚓。但这一条，必须今晚送出去。'},
+{t:'jump', to:'s3_c8m'},
+{t:'label', id:'s3_c8c'},
+{t:'say', c:'didi', p:'call', x:'（门里）……十一。十二……姐，我数得可好了。你来了，听我给你数。'},
+{t:'label', id:'s3_c8m'},
+{t:'nar', x:'（那小子还活着。还在数数。还在等他姐。）'},
+{t:'nar', x:'（就冲这个，我这条暗线，就得走到底。）'},
+{t:'nar', x:'我摸出小本子，撕下一页，写纸条。写给吸蚊的。'},
+{t:'choice', o:[
+  {x:'先写时间和地点', goto:'s3_c9a'},
+  {x:'先写最要紧的那句', goto:'s3_c9b'},
+  {x:'在末尾加一行小字', goto:'s3_c9c'},
+]},
+{t:'label', id:'s3_c9a'},
+{t:'nar', x:'时间，地点，他的习惯，他今天的反常。一条一条，像记账。账记得越细，他们活得越稳。'},
+{t:'jump', to:'s3_c9m'},
+{t:'label', id:'s3_c9b'},
+{t:'nar', x:'我先写了最要紧的一句：他先迈右脚。写完，想了想，又在下面补：他道谢了。学得很快。'},
+{t:'jump', to:'s3_c9m'},
+{t:'label', id:'s3_c9c'},
+{t:'nar', x:'末尾，我加了一行小字：我没事。别担心我。写完，又觉得多余，想划掉。笔尖悬了半天，没划。'},
+{t:'label', id:'s3_c9m'},
+{t:'nar', x:'写完了，我把纸条卷好，蹭到楼梯口那块松动的地砖下面——那是我们说好的地方。'},
+{t:'say', c:'xiwen', p:'stand', x:'（画外，次日）……这字迹，是阿健的。'},
+{t:'say', c:'ajian', p:'stand', x:'（画外，独白）他们明天就会看到。看到，就等于我今晚，没白站在这里。'},
+{t:'choice', o:[
+  {x:'把纸条再往里踢一踢，藏好', goto:'s3_c10a'},
+  {x:'临走，冲广播室的方向，咳三声', goto:'s3_c10b'},
+  {x:'转身，先撤', goto:'s3_c10c'},
+]},
+{t:'label', id:'s3_c10a'},
+{t:'nar', x:'纸条没入黑暗。我直起腰，活动了一下发麻的腿。'},
+{t:'jump', to:'s3_c10m'},
+{t:'label', id:'s3_c10b'},
+{t:'nar', x:'咳。咳。咳。（很远的地方，门里，数数声停了一下，又接着数了起来。）'},
+{t:'jump', to:'s3_c10m'},
+{t:'label', id:'s3_c10c'},
+{t:'nar', x:'我把小本子揣回兜里，贴着墙根，往回走。'},
+{t:'label', id:'s3_c10m'},
+{t:'nar', x:'（跟在他身后第三十八天，明天开始。我还得笑着，递烟，喊给哥。）'},
+{t:'nar', x:'（但我知道，地砖下面，躺着一句真话。真话这东西，在这所学校里，比命还稀罕。）'},
+{t:'sideend', id:'side3', title:'幕间 · 广播室外（完）', x:'真话，比命还稀罕。'},
+
+/* ================= v3 幕间支线四 · 图书馆三楼 ================= */
+{t:'label', id:'side4'},
+{t:'bg', img:'qinshihuang-hallway-end', cls:'dim'},
+{t:'bgm', track:'explore'},
+{t:'nar', x:'图书馆管理员是个没什么表情的人，坐在入口的登记台后面，像一台只会说规定句子的机器。'},
+{t:'say', c:'guanli', x:'借书，登记。还书，登记。'},
+{t:'say', c:'guanli', x:'三楼，不开放。'},
+{t:'say', c:'xiwen', p:'stand', x:'为什么不开放？'},
+{t:'say', c:'guanli', x:'三楼的书，还没编完目。'},
+{t:'choice', o:[
+  {x:'报全名登记，借一本字典', goto:'s4_c1a'},
+  {x:'报外号试试', goto:'s4_c1b'},
+  {x:'问他：不登记会怎么样', goto:'s4_c1c'},
+]},
+{t:'label', id:'s4_c1a'},
+{t:'nar', x:'我报了全名。他在本子上记下，字写得又慢又正。'},
+{t:'jump', to:'s4_c1m'},
+{t:'label', id:'s4_c1b'},
+{t:'say', c:'guanli', x:'（头也不抬）本子，只认全名。'},
+{t:'jump', to:'s4_c1m'},
+{t:'label', id:'s4_c1c'},
+{t:'say', c:'guanli', x:'（停顿了一下）不登记的人，书，不认。'},
+{t:'label', id:'s4_c1m'},
+{t:'say', c:'xiwen', p:'stand', x:'我要查一个词。字典在哪儿？'},
+{t:'say', c:'guanli', x:'二楼，靠窗，第三排。'},
+{t:'nar', x:'他递给我一本字典。我翻开，愣住了。'},
+{t:'nar', x:'字典里的字，是反的。每一个字，都像在镜子里。'},
+{t:'say', c:'xiwen', p:'stand', x:'这书印错了吧？'},
+{t:'say', c:'guanli', x:'没印错。（他指了指楼上）楼下看，是反的。楼上看，是正的。'},
+{t:'say', c:'guanli', x:'有些书，是给楼上的人看的。'},
+{t:'say', c:'jiuge', p:'stand', x:'（从书架后面探出头）哟，你也在。我找漫画呢，找半天了，这儿的漫画全是——'},
+{t:'choice', o:[
+  {x:'跟上去，拉她一起走', goto:'s4_c2a'},
+  {x:'先验她一句', goto:'s4_c2b'},
+  {x:'问她：漫画怎么了', goto:'s4_c2c'},
+]},
+{t:'label', id:'s4_c2a'},
+{t:'say', c:'jiuge', p:'laugh', x:'哎哎哎，我漫画还没找到呢——'},
+{t:'jump', to:'s4_c2m'},
+{t:'label', id:'s4_c2b'},
+{t:'say', c:'jiuge', p:'laugh', x:'臭豆腐，行了吧。你这人，见谁都先过安检。'},
+{t:'jump', to:'s4_c2m'},
+{t:'label', id:'s4_c2c'},
+{t:'say', c:'jiuge', p:'sad', x:'全是反着印的。看得我脖子疼。'},
+{t:'label', id:'s4_c2m'},
+{t:'nar', x:'我们顺着楼梯往上走。走到二楼半，楼梯口立着一块牌子。'},
+{t:'nar', x:'牌子上写着：三楼，非请勿入。落款是广播室。'},
+{t:'say', c:'jiuge', p:'stand', x:'非请勿入……咱这算，被请了吗？'},
+{t:'choice', o:[
+  {x:'把牌子念出来', goto:'s4_c3a'},
+  {x:'问九哥：你怎么摸上来的', goto:'s4_c3b'},
+  {x:'看看楼梯上的脚印', goto:'s4_c3c'},
+]},
+{t:'label', id:'s4_c3a'},
+{t:'say', c:'xiwen', p:'stand', x:'「三楼，非请勿入。」'},
+{t:'say', c:'jiuge', p:'laugh', x:'你念出来，咱就更像贼了。'},
+{t:'jump', to:'s4_c3m'},
+{t:'label', id:'s4_c3b'},
+{t:'say', c:'jiuge', p:'laugh', x:'我本来想去一楼的。走着走着，就三楼了。这楼梯，跟我有缘。'},
+{t:'jump', to:'s4_c3m'},
+{t:'label', id:'s4_c3c'},
+{t:'nar', x:'楼梯的灰上有一串脚印，皮鞋的，尺码不大，步幅很匀。从楼下，一直走到楼上，没有回来的。'},
+{t:'label', id:'s4_c3m'},
+{t:'say', c:'jiuge', p:'stand', x:'我先上去探探。你在楼梯口等着，我喊你你再——（她已经上去了）'},
+{t:'nar', x:'九哥走路快。我跟到三楼门口的时候，她已经站在里面了，背对着我，一动不动。'},
+{t:'bg', img:'library-third-floor'},
+{t:'nar', x:'三楼没有窗帘。书架一排一排，排到看不见尽头。每本书的书脊上，都写着名字。'},
+{t:'nar', x:'不是书名。是人名。'},
+{t:'nar', x:'有些书很薄，有些书很厚。厚的那些，书页发黄，边角都翻卷了，像是被翻过很多遍。'},
+{t:'say', c:'jiuge', p:'stand', x:'（声音有点发紧）吸蚊，你看这本。'},
+{t:'nar', x:'她抽出一本，书脊上写着我的名字。不是全名——是小名，只有家里人叫的那个。'},
+{t:'nar', x:'书很薄。只有几页。每一页上都写着同一句话，不同的笔迹，像很多人轮流抄的：'},
+{t:'nar', x:'「她还没有学会。」'},
+{t:'choice', o:[
+  {x:'把书抽出来翻', goto:'s4_c4a'},
+  {x:'看看旁边那本厚厚的', goto:'s4_c4b'},
+  {x:'找自己的名字旁边是谁', goto:'s4_c4c'},
+]},
+{t:'label', id:'s4_c4a'},
+{t:'nar', x:'我翻到最后一页。最后一页是空的，只在页脚写了一行小字：待续。'},
+{t:'jump', to:'s4_c4m'},
+{t:'label', id:'s4_c4b'},
+{t:'nar', x:'旁边那本厚得像砖头。书脊上的名字被磨花了，看不清。翻开，满页都是字，越往后，字写得越正——正得，不像人写的。'},
+{t:'jump', to:'s4_c4m'},
+{t:'label', id:'s4_c4c'},
+{t:'nar', x:'我旁边那本，写着哋哋的名字。也很薄。夹着一张书签，是半张糖纸。'},
+{t:'label', id:'s4_c4m'},
+{t:'say', c:'jiuge', p:'sad', x:'……这儿的书，是按人头编的。'},
+{t:'say', c:'xiwen', p:'stand', x:'（我明白了。三楼的书，不是书。是人。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（薄的，是还没被「教」完的。厚的，是已经快被消化完的。管理员说三楼还没编完目——他在等，等每一本，都写满。）'},
+{t:'nar', x:'最里面那排书架上，有几本书，书脊上的字是正的。'},
+{t:'nar', x:'在这一整排反字的书里，正字的书，格外扎眼。我走近了看——'},
+{t:'nar', x:'那几本书没有名字。只有日期。日期，是最近几天的。'},
+{t:'choice', o:[
+  {x:'把自己的那本摆正', goto:'s4_c5a'},
+  {x:'在自己的书页上写一句话', goto:'s4_c5b'},
+  {x:'把书带走', goto:'s4_c5c'},
+]},
+{t:'label', id:'s4_c5a'},
+{t:'nar', x:'我把书摆正，和其他的书对齐。摆完又觉得不对——对齐了，就跟它们一样了。我又把它抽出来一指宽。'},
+{t:'jump', to:'s4_c5m'},
+{t:'label', id:'s4_c5b'},
+{t:'nar', x:'我掏出笔，在「待续」下面写了一句：我不学。写完，墨迹慢慢洇开，像被什么舔了一下。'},
+{t:'jump', to:'s4_c5m'},
+{t:'label', id:'s4_c5c'},
+{t:'say', c:'jiuge', p:'stand', x:'（按住我的手）别。书不在架上，管理员一对目，就知道少了一本。到时候查的不是书，是人。'},
+{t:'label', id:'s4_c5m'},
+{t:'nar', x:'窗外，有什么东西贴在玻璃上。'},
+{t:'nar', x:'三楼的窗外，是空的——这一侧没有走廊，没有阳台，外面是三层楼高的空气。'},
+{t:'nar', x:'可玻璃上，慢慢洇出一个手掌印。从外面，按进来的。'},
+{t:'say', c:'jiuge', p:'sad', x:'（气声）别出声。'},
+{t:'choice', o:[
+  {x:'贴到玻璃上看', goto:'s4_c6a'},
+  {x:'敲一敲玻璃', goto:'s4_c6b'},
+  {x:'喊一声：谁？', goto:'s4_c6c'},
+]},
+{t:'label', id:'s4_c6a'},
+{t:'nar', x:'我贴上去。玻璃外面，雾蒙蒙的，什么都看不清。只有那个手掌印，五根手指，慢慢地，又按深了一分。'},
+{t:'jump', to:'s4_c6m'},
+{t:'label', id:'s4_c6b'},
+{t:'nar', x:'我敲了一下。外面，立刻回了一敲。隔着一层玻璃，像隔着一层水。'},
+{t:'jump', to:'s4_c6m'},
+{t:'label', id:'s4_c6c'},
+{t:'say', c:'jiuge', p:'sad', x:'（一把捂住我的嘴，气声）你疯啦——'},
+{t:'label', id:'s4_c6m'},
+{t:'say', c:'xiwen', p:'stand', x:'（手掌印停了几秒，慢慢地，淡下去了。像窗外那个人，听够了，转身走了。）'},
+{t:'say', c:'jiuge', p:'stand', x:'……你说，外头按手印的，是想进来，还是想出去？'},
+{t:'say', c:'xiwen', p:'stand', x:'这窗，从里面能开吗？'},
+{t:'say', c:'jiuge', p:'stand', x:'（试了试，摇头）锁死的。（顿了顿）不对——是根本就没有把手。这窗，从来就没打算让人开。'},
+{t:'nar', x:'九哥说完，自己愣了一下。'},
+{t:'say', c:'jiuge', p:'sad', x:'我刚才那话，是谁教我说来着……'},
+{t:'nar', x:'她笑了一下，没再说什么，蹲下去，把一本倒着的书扶正了。扶正之后，她盯着那本书看了很久。'},
+{t:'say', c:'jiuge', p:'stand', x:'这本是里扣的。'},
+{t:'say', c:'xiwen', p:'stand', x:'你怎么知道？'},
+{t:'say', c:'jiuge', p:'stand', x:'他的书最厚。别人是被翻，他是自己长。'},
+{t:'nar', x:'她把书摆得很正，像给睡着的人掖被角。'},
+{t:'nar', x:'临走，我瞥见书架最里侧，有一本最厚的书，书页间夹着一张对折的纸，露出一角。'},
+{t:'choice', o:[
+  {x:'翻开最厚的那本书', goto:'s4_c7a', collect:6},
+  {x:'不翻了，走', goto:'s4_c7m'},
+]},
+{t:'label', id:'s4_c7a'},
+{t:'nar', x:'那本书重得像砖。夹在里面的纸，写满了字。我抽出来，收好了——书合上的时候，发出一声很轻的叹息，不知是书页的，还是我的。'},
+{t:'label', id:'s4_c7m'},
+{t:'nar', x:'下楼的时候，管理员还坐在登记台后面。我把字典还给他。'},
+{t:'say', c:'guanli', x:'还书，登记。'},
+{t:'nar', x:'他在本子上写下我的名字。写完，他停顿了一下。'},
+{t:'say', c:'guanli', x:'你的书，今天又厚了一页。'},
+{t:'choice', o:[
+  {x:'问他：你在给谁登记？', goto:'s4_c8a'},
+  {x:'问他：三楼那本写满正字的书，是谁的', goto:'s4_c8b'},
+  {x:'什么都不问，转身走', goto:'s4_c8c'},
+]},
+{t:'label', id:'s4_c8a'},
+{t:'say', c:'guanli', x:'（合上本子）给上面。上面要数目。'},
+{t:'jump', to:'s4_c8m'},
+{t:'label', id:'s4_c8b'},
+{t:'say', c:'guanli', x:'（很久）那本，不借。那本，是样书。'},
+{t:'jump', to:'s4_c8m'},
+{t:'label', id:'s4_c8c'},
+{t:'say', c:'guanli', x:'（在我身后）……不问，好。不问的人，书薄。'},
+{t:'label', id:'s4_c8m'},
+{t:'nar', x:'我走到门口，又回头看了一眼。'},
+{t:'nar', x:'管理员正低头，在本子上写字。他写得很慢，很正。'},
+{t:'nar', x:'他写完最后一个字，抬起头，冲我的方向，点了一下头。'},
+{t:'say', c:'guanli', x:'你的书，下次早点还。'},
+{t:'nar', x:'我这才发现，他从头到尾，都没有脸——不是没有五官。是他的五官，像被什么轻轻抹平了，只剩下登记用的，一双手，和一支笔。'},
+{t:'choice', o:[
+  {x:'拉着九哥跑出去', goto:'s4_c9a'},
+  {x:'慢慢走出去，别回头', goto:'s4_c9b'},
+  {x:'回去，把自己的名字从本子上划掉', goto:'s4_c9c'},
+]},
+{t:'label', id:'s4_c9a'},
+{t:'say', c:'jiuge', p:'sad', x:'（被我拽着跑）哎——你跑啥，他又追不上——（回头看了一眼，不说话了，跑得比我还快）'},
+{t:'jump', to:'s4_c9m'},
+{t:'label', id:'s4_c9b'},
+{t:'say', c:'jiuge', p:'stand', x:'（跟上来，低声）走快点。我总觉得，那本子上的字，在跟着咱俩走。'},
+{t:'jump', to:'s4_c9m'},
+{t:'label', id:'s4_c9c'},
+{t:'say', c:'guanli', x:'（把本子推过来，平静地）划吧。（看着我划完）……没用的。划掉的名字，本子自己会补上。写得，比你还正。'},
+{t:'label', id:'s4_c9m'},
+{t:'nar', x:'（走出图书馆，阳光刺得我眯起眼。身后，管理员在本子上，又翻了一页。）'},
+{t:'sideend', id:'side4', title:'幕间 · 图书馆三楼（完）', x:'不问的人，书薄。'},
+
+/* ================= v3 幕间支线五 · 校车 ================= */
+{t:'label', id:'side5'},
+{t:'bg', img:'xiwen-school-gate'},
+{t:'bgm', track:'explore'},
+{t:'nar', x:'校门口停着一辆校车。'},
+{t:'nar', x:'车身是黄的，车窗是黑的。车门开着，发动机 idling，一下，一下，像在喘气。'},
+{t:'nar', x:'这所学校在市里，我们平时走路回宿舍。这辆车，我从没见它开过。'},
+{t:'say', c:'song', p:'sad', x:'（小声）它、它怎么停在这儿……今天也不是春游的日子啊……'},
+{t:'choice', o:[
+  {x:'问司机：这车去哪儿', goto:'s5_c1a'},
+  {x:'绕着车看一圈', goto:'s5_c1b'},
+  {x:'安慰宋屙博：就是辆车', goto:'s5_c1c'},
+]},
+{t:'label', id:'s5_c1a'},
+{t:'say', c:'siji', x:'（头也不回）上车，坐好，数人头。'},
+{t:'jump', to:'s5_c1m'},
+{t:'label', id:'s5_c1b'},
+{t:'nar', x:'我绕了一圈。轮胎是干净的，没有泥。车牌被一块布盖着，只露出一个数字：6。'},
+{t:'jump', to:'s5_c1m'},
+{t:'label', id:'s5_c1c'},
+{t:'say', c:'song', p:'sad', x:'（点头，又摇头）车、车是没什么……就是它这个喘气声，跟、跟人似的……'},
+{t:'label', id:'s5_c1m'},
+{t:'nar', x:'司机坐在驾驶座上，背对着我们，手搭在方向盘上，一动不动。'},
+{t:'say', c:'siji', x:'同学，上车吗？'},
+{t:'say', c:'xiwen', p:'stand', x:'我们就在校门口，不用坐车。'},
+{t:'say', c:'siji', x:'校门口？（他笑了一下，声音从座椅靠背后面传出来，闷闷的）这儿不是校门口。'},
+{t:'say', c:'siji', x:'这儿是，车上。'},
+{t:'nar', x:'我低头一看——'},
+{t:'nar', x:'我的脚，已经踩在车门的台阶上了。我不记得自己迈过这一步。宋屙博站在我旁边，脸白得像纸，他的脚，也在台阶上。'},
+{t:'say', c:'song', p:'sad', x:'我、我没想上来啊……我的腿，它自己……'},
+{t:'choice', o:[
+  {x:'扶他一把，顺势上车看看', goto:'s5_c2a'},
+  {x:'损他：你这腿，比你有主意', goto:'s5_c2b'},
+  {x:'掐自己一下，确认不是梦', goto:'s5_c2c'},
+]},
+{t:'label', id:'s5_c2a'},
+{t:'say', c:'song', p:'sad', x:'（抓着我的胳膊）你、你扶着我点，我腿软……'},
+{t:'jump', to:'s5_c2m'},
+{t:'label', id:'s5_c2b'},
+{t:'say', c:'song', p:'sad', x:'（都快哭了）它、它平时不这样的……'},
+{t:'jump', to:'s5_c2m'},
+{t:'label', id:'s5_c2c'},
+{t:'nar', x:'疼。是真的。那辆车喘气的声音，更清楚了。'},
+{t:'label', id:'s5_c2m'},
+{t:'bg', img:'school-bus-interior'},
+{t:'nar', x:'车里已经坐了几个人。'},
+{t:'nar', x:'靠窗的男生在看书，过道边的女生在织毛衣——织的是一条很长很长的围巾，垂到地上，绕了两圈。最后一排，坐着一个低着头的人，看不清脸。'},
+{t:'nar', x:'他们都不说话。车开起来的时候，我才发现，这些人，一路都没有动过。'},
+{t:'choice', o:[
+  {x:'坐前排，离司机近', goto:'s5_c3a'},
+  {x:'坐到九哥旁边', goto:'s5_c3b'},
+  {x:'站着，先不坐', goto:'s5_c3c'},
+]},
+{t:'label', id:'s5_c3a'},
+{t:'nar', x:'前排的座椅靠背上，贴着一张小纸条：「晕车请提前告知老师。」'},
+{t:'jump', to:'s5_c3m'},
+{t:'label', id:'s5_c3b'},
+{t:'nar', x:'九哥旁边有个空位。她睡着了，头一点一点的，像坐了很久的车。'},
+{t:'jump', to:'s5_c3m'},
+{t:'label', id:'s5_c3c'},
+{t:'say', c:'siji', x:'（头也不回）站着，不安全。坐下。'},
+{t:'label', id:'s5_c3m'},
+{t:'nar', x:'不对。'},
+{t:'nar', x:'车里有五个人：司机、看书的、织毛衣的、最后一排的，还有一个我数不清的——每次我数到最后，总会多出一个，又想不起来多在哪儿。'},
+{t:'nar', x:'我又数了一遍。四个乘客，加上司机，五个。'},
+{t:'nar', x:'……还是不对。'},
+{t:'say', c:'jiuge', p:'stand', x:'（不知什么时候醒了，揉着眼睛）哟。你也上车了。'},
+{t:'choice', o:[
+  {x:'先验她：我偷吃什么', goto:'s5_c4a'},
+  {x:'问她：你怎么在车上', goto:'s5_c4b'},
+  {x:'让她继续睡，别说话', goto:'s5_c4c'},
+]},
+{t:'label', id:'s5_c4a'},
+{t:'say', c:'jiuge', p:'laugh', x:'臭豆腐。行了吧。这车晃得，我都快吐了，你还查岗。'},
+{t:'jump', to:'s5_c4m'},
+{t:'label', id:'s5_c4b'},
+{t:'say', c:'jiuge', p:'sad', x:'我也不知道。我在宿舍睡的午觉，醒了，就在车上了。'},
+{t:'jump', to:'s5_c4m'},
+{t:'label', id:'s5_c4c'},
+{t:'say', c:'jiuge', p:'sad', x:'（听话地闭上眼）……嗯。我再眯会儿。到站了，你叫我。'},
+{t:'label', id:'s5_c4m'},
+{t:'say', c:'xiwen', p:'stand', x:'你什么时候上的车？'},
+{t:'say', c:'jiuge', p:'sad', x:'不知道。（她望着窗外）你看，外面那栋楼，刚才过去一遍了。'},
+{t:'nar', x:'窗外，是教学楼。刚才，确实过去过一遍。'},
+{t:'say', c:'siji', x:'（忽然开口）数人头。一、二、三、四、五、六、七。'},
+{t:'nar', x:'他数到七，停了。车里明明只有——'},
+{t:'say', c:'song', p:'sad', x:'（脸刷地白了，气声）他、他多数了一个……还是，多数了两个……'},
+{t:'choice', o:[
+  {x:'让宋屙博闭眼，自己数一遍', goto:'s5_c5a'},
+  {x:'自己闭上眼，凭感觉数', goto:'s5_c5b'},
+  {x:'盯着司机，看他数到哪儿停', goto:'s5_c5c'},
+]},
+{t:'label', id:'s5_c5a'},
+{t:'say', c:'song', p:'sad', x:'（闭着眼，哆哆嗦嗦）一、二、三、四、五……（睁开眼，快哭了）五个。我数五个。加、加上司机，六个。'},
+{t:'jump', to:'s5_c5m'},
+{t:'label', id:'s5_c5b'},
+{t:'nar', x:'我闭上眼。座椅的震动里，我数着呼吸——一、二、三、四、五、六。第六个呼吸，很轻，很稳，不在我旁边，在最后一排。'},
+{t:'jump', to:'s5_c5m'},
+{t:'label', id:'s5_c5c'},
+{t:'nar', x:'司机没再数。他握着方向盘，肩膀微微动了一下，像在笑。'},
+{t:'label', id:'s5_c5m'},
+{t:'say', c:'xiwen', p:'stand', x:'（我明白了。车里的人数，取决于谁在数。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（司机数出七个，是因为在他那儿，我们这些「还没毕业」的，要提前占好座。我们数出五个，是因为最后一排那个，还没「上车」。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（或者说——他已经「下车」了。下到我们看不见的地方去了。）'},
+{t:'nar', x:'车开了一圈，又一圈。窗外的教学楼，过去了一遍，又一遍。'},
+{t:'choice', o:[
+  {x:'喊司机停车', goto:'s5_c6a'},
+  {x:'问司机：到什么标准，才算到站', goto:'s5_c6b'},
+  {x:'在心里数圈数', goto:'s5_c6c'},
+]},
+{t:'label', id:'s5_c6a'},
+{t:'say', c:'siji', x:'没到站，不能停。校规。'},
+{t:'jump', to:'s5_c6m'},
+{t:'label', id:'s5_c6b'},
+{t:'say', c:'siji', x:'坐好，坐稳，心里不惦记外头了，就到站了。'},
+{t:'jump', to:'s5_c6m'},
+{t:'label', id:'s5_c6c'},
+{t:'nar', x:'第三圈了。织毛衣的女生，围巾又长了一截，垂到了我的脚边。'},
+{t:'label', id:'s5_c6m'},
+{t:'say', c:'siji', x:'到站了。下车吧。'},
+{t:'nar', x:'车门开了。外面是校门口——和上车的时候，一模一样的校门口。'},
+{t:'nar', x:'只是天，暗了一点。'},
+{t:'say', c:'xiwen', p:'stand', x:'师傅，我们这是第几圈了？'},
+{t:'say', c:'siji', x:'（终于回过头。他的脸很普通，普通到我转眼就会忘）同学，你数错了。'},
+{t:'say', c:'siji', x:'不是圈数的问题。是你，每一圈，都比上一圈，坐得更稳了。'},
+{t:'choice', o:[
+  {x:'问他：那个地方，到底在哪儿', goto:'s5_c7a'},
+  {x:'问他：你送到过人吗', goto:'s5_c7b'},
+  {x:'沉默，先下车', goto:'s5_c7c'},
+]},
+{t:'label', id:'s5_c7a'},
+{t:'say', c:'siji', x:'（指了指车窗外，又指了指车里）出去是它。进来，也是它。'},
+{t:'jump', to:'s5_c7m'},
+{t:'label', id:'s5_c7b'},
+{t:'say', c:'siji', x:'送到过。（顿了顿）送到了的，就不再坐我的车了。'},
+{t:'jump', to:'s5_c7m'},
+{t:'label', id:'s5_c7c'},
+{t:'say', c:'siji', x:'（冲我摆摆手）去吧。趁铃还没响。'},
+{t:'label', id:'s5_c7m'},
+{t:'nar', x:'下车之前，我想去最后一排看看。'},
+{t:'choice', o:[
+  {x:'走到最后一排', goto:'s5_c8a', collect:7},
+  {x:'不去了，坐着等下车', goto:'s5_c8m'},
+]},
+{t:'label', id:'s5_c8a'},
+{t:'nar', x:'最后一排是空的。座位上，放着一页对折的纸，和一本合上的作业本。作业本的封面上，名字那一栏，是空的。'},
+{t:'nar', x:'那页纸，我收好了。'},
+{t:'label', id:'s5_c8m'},
+{t:'nar', x:'我们三个站在车门口，谁都没先迈步。'},
+{t:'nar', x:'远处，放学铃响了。第一遍。第二遍。'},
+{t:'say', c:'song', p:'sad', x:'第、第三遍呢……'},
+{t:'say', c:'jiuge', p:'stand', x:'等第三遍响了再走？手册上是这么说的。'},
+{t:'choice', o:[
+  {x:'不等了，走回去', goto:'s5_c9a'},
+  {x:'等第三遍铃响', goto:'s5_c9b'},
+  {x:'问司机能不能捎我们到宿舍', goto:'s5_c9c'},
+]},
+{t:'label', id:'s5_c9a'},
+{t:'say', c:'xiwen', p:'stand', x:'不等了。铃是她的，腿是我们的。'},
+{t:'jump', to:'s5_c9m'},
+{t:'label', id:'s5_c9b'},
+{t:'nar', x:'我们等了很久。第三遍铃，始终没有响。司机在车里，也陪我们等着，发动机一下，一下，像在陪我们喘气。'},
+{t:'jump', to:'s5_c9m'},
+{t:'label', id:'s5_c9c'},
+{t:'say', c:'siji', x:'（笑）宿舍？同学，我的车，只去一个地方。'},
+{t:'label', id:'s5_c9m'},
+{t:'say', c:'xiwen', p:'stand', x:'走回去。'},
+{t:'say', c:'siji', x:'（在我们身后，慢悠悠地）走回去的人，不多。'},
+{t:'say', c:'siji', x:'大多数人，都是坐着到的。'},
+{t:'say', c:'xiwen', p:'stand', x:'（我回头。车门正在关上。最后一排，那个低着头的人，抬起头，冲我行了个拱手礼。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（礼数周全，一丝不苟。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（手册上说，见到行礼的人，要回礼。我没有回。我拽着宋屙博和九哥，往回走。一步，一步，走得很稳。）'},
+{t:'choice', o:[
+  {x:'回一次礼', goto:'s5_c10a'},
+  {x:'点一下头', goto:'s5_c10b'},
+  {x:'拉着宋屙博快走', goto:'s5_c10c'},
+]},
+{t:'label', id:'s5_c10a'},
+{t:'nar', x:'我回了礼。回完我就后悔了——车里，那个身影，满意地点了点头。'},
+{t:'jump', to:'s5_c10m'},
+{t:'label', id:'s5_c10b'},
+{t:'nar', x:'我点了一下头。不算礼，也不算不礼。先欠着。'},
+{t:'jump', to:'s5_c10m'},
+{t:'label', id:'s5_c10c'},
+{t:'say', c:'song', p:'sad', x:'（被拽着）慢、慢点……我腿还软着呢……'},
+{t:'label', id:'s5_c10m'},
+{t:'nar', x:'校车在我们身后，缓缓开走了。开走的时候，我瞥见它的车牌。'},
+{t:'nar', x:'布已经掉了。车牌上写着：506。'},
+{t:'say', c:'song', p:'sad', x:'（望着车尾，喃喃地）它、它明天，还会在这儿吗……'},
+{t:'say', c:'xiwen', p:'stand', x:'在。'},
+{t:'say', c:'xiwen', p:'stand', x:'只要还有人没「毕业」，它就天天在。'},
+{t:'choice', o:[
+  {x:'把刚才的事，一五一十告诉他们', goto:'s5_c11a'},
+  {x:'瞒着，只说：以后别上那辆车', goto:'s5_c11b'},
+  {x:'问九哥：你还记得车上有几个人吗', goto:'s5_c11c'},
+]},
+{t:'label', id:'s5_c11a'},
+{t:'say', c:'jiuge', p:'sad', x:'（听完，沉默了一会儿）……那我以后，午觉在宿舍睡死了，谁喊都不醒。'},
+{t:'jump', to:'s5_c11m'},
+{t:'label', id:'s5_c11b'},
+{t:'say', c:'song', p:'sad', x:'（拼命点头）不、不上了。打死也不上了。'},
+{t:'jump', to:'s5_c11m'},
+{t:'label', id:'s5_c11c'},
+{t:'say', c:'jiuge', p:'sad', x:'几个人？（想了想）……五个吧。哦不对，还有那个织毛衣的……（皱眉）我怎么记不清了。'},
+{t:'label', id:'s5_c11m'},
+{t:'nar', x:'（回宿舍的路上，没人再说话。路灯一盏一盏，把我们的影子拉长，又缩短。像有谁，在数我们的人头。）'},
+{t:'sideend', id:'side5', title:'幕间 · 校车（完）', x:'走回去的人，不多。'},
+
+/* ================= v3 幕间支线六 · 她的课 ================= */
+{t:'label', id:'side6'},
+{t:'bg', img:'didi-broadcast-room', cls:'dim'},
+{t:'bgm', track:'broadcast'},
+{t:'nar', x:'这一段，是我后来拼出来的。'},
+{t:'nar', x:'那一夜，我摸到广播室门口的时候，里面正在上课。'},
+{t:'nar', x:'门没锁，留了一条缝。缝里漏出光，和声音。'},
+{t:'choice', o:[
+  {x:'贴到门缝上听', goto:'s6_c1a'},
+  {x:'先找好退路再听', goto:'s6_c1b'},
+  {x:'蹲在门边，等三分钟', goto:'s6_c1c'},
+]},
+{t:'label', id:'s6_c1a'},
+{t:'nar', x:'我把耳朵贴上去。门缝里，纸和粉笔的味道，一起涌出来。'},
+{t:'jump', to:'s6_c1m'},
+{t:'label', id:'s6_c1b'},
+{t:'nar', x:'我退到楼梯口，确认了三遍台阶的位置，才回来。这条路，跑起来要七秒。'},
+{t:'jump', to:'s6_c1m'},
+{t:'label', id:'s6_c1c'},
+{t:'nar', x:'我蹲了三分钟。里面的人，一个都没出来。课，上得很专心。'},
+{t:'label', id:'s6_c1m'},
+{t:'say', c:'qin', p:'signature', x:'上课。'},
+{t:'nar', x:'椅子腿齐刷刷地响了一声。整齐得，像一个人。'},
+{t:'say', c:'qin', p:'signature', x:'先复习。拱手礼，全体——起立。'},
+{t:'choice', o:[
+  {x:'在门外，跟着无声地做了一遍', goto:'s6_c2a'},
+  {x:'把手背到身后，掐着自己的手心', goto:'s6_c2b'},
+  {x:'往后退了一步', goto:'s6_c2c'},
+]},
+{t:'label', id:'s6_c2a'},
+{t:'nar', x:'我的手抬起来了。抬到一半，我才反应过来，狠狠把它按了下去。'},
+{t:'jump', to:'s6_c2m'},
+{t:'label', id:'s6_c2b'},
+{t:'nar', x:'手心掐出四个指甲印。疼。疼，就还是我自己的。'},
+{t:'jump', to:'s6_c2m'},
+{t:'label', id:'s6_c2c'},
+{t:'nar', x:'我退到阴影里。阴影里，我的影子比我先到，它站在那儿，比我镇定。'},
+{t:'label', id:'s6_c2m'},
+{t:'nar', x:'透过门缝，我看见教室里坐满了人。'},
+{t:'nar', x:'一排一排，坐得笔直。每个人的桌上，都摊着一本作业本，写得满满当当。'},
+{t:'nar', x:'最后一排，有一个空座位。座位上也摊着一本作业本，翻开着，笔摆在旁边，像主人只是去了趟洗手间。'},
+{t:'nar', x:'那本作业本的封面上，写着我的名字。'},
+{t:'say', c:'qin', p:'signature', x:'今天听写。第一个词——图穷匕见。'},
+{t:'nar', x:'沙沙沙。全班一起落笔，声音像下雨。'},
+{t:'say', c:'qin', p:'smile', x:'高玩，你的礼，行得最好。给大家，做个示范。'},
+{t:'say', c:'gaowan', p:'serious', x:'（站起来，认认真真地行了一个礼）老师，这样对吗？'},
+{t:'say', c:'qin', p:'smile', x:'很好。坐下。糖饼，你来说，昨天教的口头禅，是什么？'},
+{t:'say', c:'tang', p:'stand', x:'（站起来，恭恭敬敬）老师，我们没有口头禅。我们只有，课堂纪律。'},
+{t:'say', c:'qin', p:'smile', x:'（轻笑）很好。你们看，学得多快。'},
+{t:'choice', o:[
+  {x:'继续听下去', goto:'s6_c3a'},
+  {x:'在门框上留个记号，先撤', goto:'s6_c3b'},
+  {x:'贴紧门缝，看清最后一排', goto:'s6_c3c'},
+]},
+{t:'label', id:'s6_c3a'},
+{t:'nar', x:'我把呼吸放得更慢了。慢到，和里面翻书页的节奏，合在了一起。'},
+{t:'jump', to:'s6_c3m'},
+{t:'label', id:'s6_c3b'},
+{t:'nar', x:'我在门框最下面，划了一道浅浅的痕。下次来，我要先看看这道痕还在不在。'},
+{t:'jump', to:'s6_c3m'},
+{t:'label', id:'s6_c3c'},
+{t:'nar', x:'最后一排那个空座位旁边，坐着子子。她正对着空座位，无声地动着嘴唇，像在给同桌讲题。'},
+{t:'label', id:'s6_c3m'},
+{t:'say', c:'qin', p:'signature', x:'老师知道，你们当中，有人还惦记着外面的世界。'},
+{t:'say', c:'qin', p:'smile', x:'外面的世界有什么好？乱。挤。说话没人听，走路没人让。'},
+{t:'say', c:'qin', p:'signature', x:'在这儿，不一样。在这儿，只要你学会了，你就是对的。你站得直，行得正，说得标准——所有人，都会高看你一眼。'},
+{t:'say', c:'qin', p:'smile', x:'把自己的样子改掉，不丢人。丢人的，是改了一半，又想改回去。'},
+{t:'nar', x:'（我的手心，全是汗。）'},
+{t:'nar', x:'（她说的每一句，都不像假话。这是最可怕的地方——她讲的，是这所学校里，唯一一套自洽的道理。）'},
+{t:'say', c:'qin', p:'signature', x:'第七课。太极与广播体操，要合练。动作，贵在整齐。谁慢了，谁就是异类。'},
+{t:'nar', x:'她停顿了一下，声音放轻了，像在说一句真心话。'},
+{t:'say', c:'qin', p:'smile', x:'老师不逼你们。老师只是，把路铺好。走不走，是你们的事。'},
+{t:'say', c:'qin', p:'signature', x:'但是老师保证——只要你们学会了，老师就送你们回家。'},
+{t:'say', c:'zizi', p:'stand', x:'（怯生生地）老师，回家，是回哪个家？'},
+{t:'say', c:'qin', p:'smile', x:'（温柔地）回那个，处处都和这儿一样的家。到那时候，天下，就是一所学校。再也没有人，会觉得你们怪。'},
+{t:'choice', o:[
+  {x:'捂住嘴，不让自己出声', goto:'s6_c4a'},
+  {x:'用气声说：她在说谎', goto:'s6_c4b'},
+  {x:'退到楼梯的阴影里缓一缓', goto:'s6_c4c'},
+]},
+{t:'label', id:'s6_c4a'},
+{t:'nar', x:'我把嘴捂得死死的。因为我怕的不是喊出来——我怕的是，我会跟着点头。'},
+{t:'jump', to:'s6_c4m'},
+{t:'label', id:'s6_c4b'},
+{t:'say', c:'xiwen', p:'stand', x:'（气声）她在说谎。她在说谎。她一定在说谎。'},
+{t:'nar', x:'我说给自己听。说了三遍，才敢继续听下去。'},
+{t:'jump', to:'s6_c4m'},
+{t:'label', id:'s6_c4c'},
+{t:'nar', x:'我在阴影里站了一分钟。心跳慢下来了。慢下来，我才听清——教室里，没有人翻书了。所有人，都在听她说话。像听，最重要的话。'},
+{t:'label', id:'s6_c4m'},
+{t:'say', c:'qin', p:'smile', x:'好了。自由练习。老师去批改作业。'},
+{t:'nar', x:'皮鞋声，走向讲台。椅子轻轻一响，她坐下了。'},
+{t:'nar', x:'然后，是很长很长的安静。只有笔尖划过纸面的声音，一下，一下，像在给什么东西，记账。'},
+{t:'nar', x:'她在批改作业。一本一本，批得很慢。每批完一本，她就轻轻念一声那个学生的名字。念得很温柔。'},
+{t:'say', c:'qin', p:'smile', x:'（自言自语，很轻）……这个孩子，快了。字，已经正了。就差，心了。'},
+{t:'say', c:'qin', p:'smile', x:'（自言自语）不急。一个一个来。学校，最不缺的就是时间。'},
+{t:'bg', img:'qinshihuang-principal-office'},
+{t:'nar', x:'皮鞋声，走向门口。'},
+{t:'nar', x:'我来不及退到楼梯口——她已经拉开了门。'},
+{t:'say', c:'qin', p:'signature', x:'门外的同学。'},
+{t:'say', c:'qin', p:'smile', x:'站好。'},
+{t:'nar', x:'我的身体，比我的脑子先动了。'},
+{t:'nar', x:'脚跟并拢。手贴裤缝。背挺直。'},
+{t:'nar', x:'像站军姿。像我练过一千遍。——可我明明，没有练过。'},
+{t:'say', c:'qin', p:'smile', x:'很好。'},
+{t:'say', c:'qin', p:'signature', x:'就这样站着，听完这一课。'},
+{t:'choice', o:[
+  {x:'站好，一动不动', goto:'s6_c5a'},
+  {x:'把脚悄悄挪开一点', goto:'s6_c5b'},
+  {x:'在心里数数，分散注意力', goto:'s6_c5c'},
+]},
+{t:'label', id:'s6_c5a'},
+{t:'nar', x:'我站着。她看了我一会儿，满意地点头，回去了。门，重新留了一条缝。'},
+{t:'jump', to:'s6_c5m'},
+{t:'label', id:'s6_c5b'},
+{t:'say', c:'qin', p:'signature', x:'（头也不抬）脚。'},
+{t:'nar', x:'我的脚，自己并回去了。'},
+{t:'jump', to:'s6_c5m'},
+{t:'label', id:'s6_c5c'},
+{t:'nar', x:'一、二、三……我数到四十九的时候，忽然想起，门里那小子，也是这么数过来的。'},
+{t:'label', id:'s6_c5m'},
+{t:'nar', x:'皮鞋声回了讲台。她没再看我。'},
+{t:'nar', x:'她拿起一本新的作业本，翻开，提笔，在封面上，一笔一划，写下一个名字。'},
+{t:'nar', x:'写得很慢。很郑重。像在登记一件，迟早要入库的东西。'},
+{t:'nar', x:'那是我的名字。'},
+{t:'say', c:'qin', p:'smile', x:'（没有抬头，像是对作业本说，又像是对我说）不急。'},
+{t:'say', c:'qin', p:'smile', x:'等你准备好了，自己走进来。老师这儿，给你留着座位。'},
+{t:'say', c:'qin', p:'signature', x:'老师，有的是时间。'},
+{t:'choice', o:[
+  {x:'冲进去，把那本作业本抢走', goto:'s6_c6a'},
+  {x:'退走，一步一步退下楼', goto:'s6_c6b'},
+  {x:'把这一幕，死死记在心里', goto:'s6_c6c'},
+]},
+{t:'label', id:'s6_c6a'},
+{t:'nar', x:'我的脚动了一下。门缝里，所有「学生」齐刷刷地抬起头，看向我。我停住了。'},
+{t:'jump', to:'s6_c6m'},
+{t:'label', id:'s6_c6b'},
+{t:'nar', x:'我退到楼梯口，又停住。——她没追。她从来不用追。'},
+{t:'jump', to:'s6_c6m'},
+{t:'label', id:'s6_c6c'},
+{t:'nar', x:'我把她写字的姿势、速度、落笔的顺序，全记住了。记住，就是防备。'},
+{t:'label', id:'s6_c6m'},
+{t:'bg', img:'didi-broadcast-room', cls:'dim'},
+{t:'nar', x:'她回到讲台上，对着满教室的学生，忽然说起了题外话。'},
+{t:'say', c:'qin', p:'smile', x:'你们总问我，外面的世界，到底有多大。'},
+{t:'say', c:'qin', p:'signature', x:'我告诉你们：很大。大到我一个人，喊破喉咙，也没有人听。'},
+{t:'say', c:'qin', p:'smile', x:'所以我先造了这所学校。小小的，刚刚好。'},
+{t:'say', c:'qin', p:'signature', x:'等你们都学会了，我就带你们出去。一间教室，一间教室地教。一所学校，一所学校地改。'},
+{t:'say', c:'qin', p:'smile', x:'到那天，你们就是老师了。你们会替我，把这所学校，开遍天下。'},
+{t:'nar', x:'（教室里，没有人说话。我听见自己的心跳，一下，一下，和她的话对上了拍。）'},
+{t:'choice', o:[
+  {x:'听到下课为止', goto:'s6_c7a'},
+  {x:'悄悄撤出这一层', goto:'s6_c7b'},
+]},
+{t:'label', id:'s6_c7a'},
+{t:'nar', x:'我听完了。听到最后，我的后背全湿透了。不是吓的——是那种，被人当面把未来排好了的，凉。'},
+{t:'jump', to:'s6_c7m'},
+{t:'label', id:'s6_c7b'},
+{t:'nar', x:'我退到楼梯口。身后，她的话还在继续，像广播，关不掉，只能走远。'},
+{t:'label', id:'s6_c7m'},
+{t:'nar', x:'临走的时候，我注意到门边有一页讲义，被风吹落在地上。'},
+{t:'choice', o:[
+  {x:'冒着被发现的风险，捡走它', goto:'s6_c8a', collect:8},
+  {x:'不捡，撤', goto:'s6_c8m'},
+]},
+{t:'label', id:'s6_c8a'},
+{t:'nar', x:'我屏住呼吸，把它抽了出来，塞进怀里。讲义上，是她的字。'},
+{t:'label', id:'s6_c8m'},
+{t:'nar', x:'下课铃响了。'},
+{t:'nar', x:'是放学铃的旋律，倒着放的。'},
+{t:'nar', x:'学生们鱼贯而出，从我藏身的阴影前面走过，一个，一个，又一个。他们走路的样子，一模一样。先迈右脚。'},
+{t:'choice', o:[
+  {x:'数一数出来的人数', goto:'s6_c9a'},
+  {x:'盯着子子的倒影看', goto:'s6_c9b'},
+  {x:'低下头，装作自己也是影子', goto:'s6_c9c'},
+]},
+{t:'label', id:'s6_c9a'},
+{t:'nar', x:'十七个。我数了两遍，都是十七个。可我进去的时候，教室里坐着的，不止十七个。'},
+{t:'jump', to:'s6_c9m'},
+{t:'label', id:'s6_c9b'},
+{t:'nar', x:'走廊的玻璃窗里，子子的倒影走在她身后，慢半拍，像个不情不愿的跟班。'},
+{t:'jump', to:'s6_c9m'},
+{t:'label', id:'s6_c9c'},
+{t:'nar', x:'我把头低得很低。有人经过的时候，脚步顿了一下，又走了。'},
+{t:'label', id:'s6_c9m'},
+{t:'nar', x:'最后一个出来的是她。她锁门的时候，动作很轻，像怕吵醒谁。'},
+{t:'say', c:'qin', p:'smile', x:'（没有回头）旁听的同学——'},
+{t:'say', c:'qin', p:'signature', x:'下次，记得带作业本。'},
+{t:'choice', o:[
+  {x:'转身就跑', goto:'s6_c10a'},
+  {x:'站住，问她：你早就知道我在？', goto:'s6_c10b'},
+  {x:'慢慢走回去，装作若无其事', goto:'s6_c10c'},
+]},
+{t:'label', id:'s6_c10a'},
+{t:'nar', x:'我跑下楼梯的时候，身后没有脚步声。她没有追。她只是在我身后，轻轻地，把门锁上了。'},
+{t:'jump', to:'s6_c10m'},
+{t:'label', id:'s6_c10b'},
+{t:'say', c:'qin', p:'smile', x:'（回过头，笑了）你的呼吸，太不整齐了。下次，我教你。'},
+{t:'jump', to:'s6_c10m'},
+{t:'label', id:'s6_c10c'},
+{t:'nar', x:'我走得很慢。每一步，都先想好迈哪只脚。'},
+{t:'label', id:'s6_c10m'},
+{t:'nar', x:'（她回去了。广播室的灯，一盏一盏地灭。最后灭的，是讲台上那一盏。）'},
+{t:'nar', x:'（我蹲在楼梯口，腿都麻了，才敢站起来。）'},
+{t:'nar', x:'（她早就知道我在。她整堂课，都是上给我听的。）'},
+{t:'nar', x:'（她不急。她说过，她有的是时间。）'},
+{t:'sideend', id:'side6', title:'幕间 · 她的课（完）', x:'她不急。她有的是时间。'},
+
+/* ================= v3 真结局尾声 · 里扣重逢 ================= */
+{t:'label', id:'epi_likou'},
+{t:'bg', img:'didi-broadcast-room'},
+{t:'bgm', track:'title'},
+{t:'nar', x:'响指之后，广播室门口。他睁开眼，看见围了一圈人。'},
+{t:'say', c:'likou', p:'smile', x:'……我怎么躺这儿？我好像……替谁挡了一下？'},
+{t:'choice', o:[
+  {x:'「你挡的是我」', goto:'epi_lk_a'},
+  {x:'「你睡了好久」', goto:'epi_lk_b'},
+  {x:'什么都不说，扑上去抱他', goto:'epi_lk_c'},
+]},
+{t:'label', id:'epi_lk_a'},
+{t:'say', c:'likou', p:'smile', x:'（撑着坐起来）……那你没事吧。'},
+{t:'nar', x:'（全场安静了一秒。他醒过来问的第一句，是这个。）'},
+{t:'jump', to:'epi_lk_done'},
+{t:'label', id:'epi_lk_b'},
+{t:'say', c:'likou', p:'laugh', x:'怪不得饿了。我那份吃的呢？谁给我留的？'},
+{t:'jump', to:'epi_lk_done'},
+{t:'label', id:'epi_lk_c'},
+{t:'say', c:'likou', p:'laugh', x:'哎哎哎——你们是不是有病。'},
+{t:'nar', x:'（他说着，把手抬起来，笨拙地拍了拍最近几个人的背。）'},
+{t:'label', id:'epi_lk_done'},
+{t:'bg', img:'xiwen-school-gate', cls:'dawn'},
+{t:'nar', x:'全员扑上去。他被围在中间，骂骂咧咧，眼睛却红了。'},
+{t:'nar', x:'高玩站在最外面，哭得最凶。妆都花了。'},
+{t:'sideend', id:'epi_likou', title:'尾声 · 重逢（完）', x:'他回来了。这一夜，总算有个像样的结尾。'},
 ];
 </script>
 </body>
