@@ -22,9 +22,9 @@
   #flashBlack.on { opacity:1; }
 
   #portraitWrap { position:absolute; left:0; right:0; top:0; bottom:27%; display:flex; align-items:flex-end; justify-content:center; pointer-events:none; z-index:5; }
-  #portrait { max-height:100%; max-width:96%; object-fit:contain; filter:drop-shadow(0 8px 24px rgba(0,0,0,.6)) brightness(.92);
-              opacity:0; transform:translateY(14px); transition:opacity .28s, transform .28s; }
-  #portrait.on { opacity:1; transform:translateY(0); }
+  #portrait { max-height:99%; max-width:94%; object-fit:contain; filter:drop-shadow(0 10px 20px rgba(0,0,0,.65)) brightness(.95);
+              opacity:0; transform:translateY(14px) scale(.985); transition:opacity .28s, transform .28s; }
+  #portrait.on { opacity:1; transform:translateY(0) scale(1); }
 
   /* ---------- top bar ---------- */
   #topbar { position:absolute; top:0; right:0; padding:calc(8px + env(safe-area-inset-top)) 10px 0 0; display:flex; gap:8px; z-index:30; }
@@ -279,7 +279,7 @@ const ENDINGS = {
   true:  { name:'真结局 · 响指',     img:'assets/scenes/xiwen-gauntlet-dorm.webp',     hint:'听说，男生宿舍里藏着个宝贝。' },
   normal:{ name:'普通结局 · 放学',   img:'assets/scenes/xiwen-school-gate.webp',       hint:'第三遍铃响的时候，别回头。' },
   bad:   { name:'坏结局 · 留校',     img:'assets/scenes/xiwen-handbook-gate-badend.webp', hint:'——欢迎来到本校。' },
-  hidden:{ name:'隐藏结局 · 渗透成功', img:'assets/portraits/xiwen-smug.png',          hint:'有些话，听多了就会说。' },
+  hidden:{ name:'隐藏结局 · 渗透成功', img:'assets/portraits-cut/xiwen-smug.webp',       hint:'有些话，听多了就会说。' },
 };
 /* 《学生手册》全文（照设计文档原文，一字不改） */
 const HANDBOOK = [
@@ -516,11 +516,28 @@ function setBg(slug, cls){
   st.style.backgroundImage = slug ? 'url("assets/scenes/' + slug + '.webp")' : '';
   st.className = cls || '';
 }
+/* 场景图里已经画了的人 (该场景的主角), 不再重复叠抠图 */
+const SCENE_CAST = {
+  'xiwen-school-gate':['xiwen'], 'xiwen-broadcast-speaker':['xiwen'],
+  'xiwen-gauntlet-dorm':['xiwen'], 'xiwen-handbook-gate-badend':['xiwen'],
+  'zizi-locker-hallway':['zizi'], 'zizi-cafeteria':['zizi'], 'zizi-mirror':['zizi'],
+  'agei-bully-mosquito':['agei'], 'agei-vending-machine-haul':['agei'],
+  'agei-ajian-duo-mosquito':['agei','ajian'], 'ajian-follower-lookout':['ajian'],
+  'didi-notebook-clue':['didi'], 'didi-broadcast-room':['didi'],
+  'gaowan-cheerleader':['gaowan'], 'gaowan-darkened':['gaowan'],
+  'jiuge-flashlight-return':['jiuge'], 'jiuge-verification-again-v2':['jiuge'],
+  'likou-blocking-door':['likou'], 'likou-gentle-giant':['likou'],
+  'qinshihuang-auditorium':['qin'], 'qinshihuang-hallway-end':['qin'],
+  'qinshihuang-principal-office':['qin'],
+  'song-ebo-hiding':['song'], 'song-ebo-brave-door':['song'],
+  'tangbing-too-proper':['tang'], 'tangbing-burger-knife-fork':['tang'],
+};
 function setPortrait(charKey, pose){
   const img = $('portrait');
   const c = charKey ? CHARS[charKey] : null;
-  if (c && c.img){
-    img.src = 'assets/portraits/' + c.img + '-' + (pose || c.defPose || 'smile') + '.' + (c.ext || 'jpg');
+  const cast = (currentBg && SCENE_CAST[currentBg]) || [];
+  if (c && c.img && !cast.includes(charKey)){
+    img.src = 'assets/portraits-cut/' + c.img + '-' + (pose || c.defPose || 'smile') + '.webp';
     img.classList.add('on');
   } else img.classList.remove('on');
 }
@@ -622,10 +639,22 @@ function advance(){
   if (typing){ finishType(); return; }
   run(S.idx + 1);
 }
+/* 运行时洗牌：每次渲染选项都把显示顺序打乱（Fisher-Yates），
+   二刷同一场面也背不了正确项位置。只洗显示顺序：click 闭包
+   绑定的是选项对象本身，正确性按对象自身的 goto/set/add 判定，
+   与位置无关；脚本里的 n.o 顺序保持不变。 */
+function shuffleCopy(arr){
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
 function renderChoices(n){
   waitingChoice = true; currentChoices = n;
   const box = $('choices'); box.innerHTML = '';
-  n.o.forEach(o => {
+  shuffleCopy(n.o).forEach(o => {
     const b = document.createElement('button');
     b.className = 'choiceBtn'; b.textContent = o.x;
     b.onclick = ev => { ev.stopPropagation(); chooseOption(o); };
@@ -824,7 +853,7 @@ function showEnding(n){
   $('endText').textContent = n.x;
   const ei = $('endImg');
   if (n.img){ ei.src = 'assets/scenes/' + n.img + '.webp'; ei.classList.add('on'); }
-  else if (n.portrait){ ei.src = 'assets/portraits/' + n.portrait; ei.classList.add('on'); }
+  else if (n.portrait){ ei.src = 'assets/portraits-cut/' + n.portrait; ei.classList.add('on'); }
   else ei.classList.remove('on');
   const d = readSaves();
   $('btnEndRetry').style.display = (n.id === 'bad' && d.backup) ? '' : 'none';
@@ -974,6 +1003,26 @@ const SCRIPT = [
 {t:'say', c:'qin', p:'signature', x:'别紧张。这地方到了晚上，是有点……自己的规矩。我先带你们熟悉熟悉校园。'},
 {t:'say', c:'qin', p:'smile', x:'对了，你小学三年级在连江老家掉进过一次田沟，这事——名单上可没写。是你表姐上次来学校开放日，说漏嘴的。'},
 {t:'say', c:'xiwen', p:'caught', x:'（连这都知道？！……学生会，恐怖如斯。）'},
+{t:'nar', x:'（太熟了。熟得我心里发毛。手册刚到手，我决定先拿她练练手——验一下。）'},
+{t:'choice', o:[
+  {x:'冷不丁问她一件小时候的事', goto:'ch1_vq_story'},
+  {x:'盯着她看，看她眨不眨眼', goto:'ch1_vq_blink'},
+  {x:'让哋哋先给她记一笔，边走边看', goto:'ch1_vq_watch'},
+]},
+{t:'label', id:'ch1_vq_story'},
+{t:'say', c:'xiwen', p:'stand', x:'学姐，我考考你。我二年级的时候，在学校门口摔过一跤，摔哪儿了？'},
+{t:'say', c:'qin', p:'smile', x:'左膝盖。还哭了。是你表姐背你回去的——她为这个笑话了你一整个暑假。'},
+{t:'say', c:'xiwen', p:'stand', x:'（对答如流。连细节都不带想的。）'},
+{t:'jump', to:'ch1_vq_done'},
+{t:'label', id:'ch1_vq_blink'},
+{t:'nar', x:'我盯着她。十秒。二十秒。她迎着我的目光，眨了眨眼，还笑。'},
+{t:'say', c:'qin', p:'laugh', x:'看什么呢？我脸上有字？'},
+{t:'say', c:'xiwen', p:'stand', x:'（眨眼正常，反应也正常。手册第 8 条，她过得去。）'},
+{t:'jump', to:'ch1_vq_done'},
+{t:'label', id:'ch1_vq_watch'},
+{t:'say', c:'didi', p:'glare', x:'（他在本子上写下：学姐。暂时，没毛病。）'},
+{t:'say', c:'didi', p:'guard', x:'姐，放心。这一路我都盯着她。她要是敢不对劲，我第一个记下来。'},
+{t:'label', id:'ch1_vq_done'},
 {t:'nar', x:'她走在前面，步子不快不慢。问什么答什么，旧事一件不差。'},
 {t:'nar', x:'哋哋跟在后面，笔就没停过。'},
 {t:'say', c:'qin', p:'smile', x:'你弟弟记性真好。'},
@@ -1076,6 +1125,24 @@ const SCRIPT = [
 {t:'say', c:'zizi', p:'laugh', x:'吸蚊——！真的是你呀！我可算找到你了！'},
 {t:'say', c:'zizi', p:'smile', x:'听说你弟弟不见了？我陪你找！我们可是最好的朋友，这种时候我必须在！'},
 {t:'say', c:'xiwen', p:'stand', x:'（……热情。热情得，有点满。）'},
+{t:'choice', o:[
+  {x:'站住，先问她一件只有我们知道的事', goto:'ch2_zq_ask'},
+  {x:'先跟她走，边走边验', goto:'ch2_zq_go'},
+  {x:'笑着说先去个洗手间，让她等我', goto:'ch2_zq_wc'},
+]},
+{t:'label', id:'ch2_zq_ask'},
+{t:'say', c:'xiwen', p:'stand', x:'等一下。先回答我——我的外号，是怎么来的？'},
+{t:'say', c:'zizi', p:'laugh', x:'蚊子呀！你从小就爱往臭豆腐摊跟前凑，熏得满身味儿，蚊子都不敢近你——这谁不知道！'},
+{t:'say', c:'xiwen', p:'stand', x:'（答得上。外号这一关，她过了。……先跟着看看。）'},
+{t:'jump', to:'ch3'},
+{t:'label', id:'ch2_zq_go'},
+{t:'nar', x:'我跟上她。她一路都在说话，热情得根本不用我接茬。'},
+{t:'nar', x:'（手册第 1 条，我可没忘。太友好的——我再看看。）'},
+{t:'jump', to:'ch3'},
+{t:'label', id:'ch2_zq_wc'},
+{t:'say', c:'xiwen', p:'smug', x:'你等我一下，我先去个洗手间。'},
+{t:'say', c:'zizi', p:'smile', x:'好呀！正好我也要去，我陪你！一个人多不安全。'},
+{t:'say', c:'xiwen', p:'stand', x:'（……甩不掉。热情得，甩不掉。）'},
 {t:'jump', to:'ch3'},
 
 /* ---------- 第三章　倒影慢半拍 ---------- */
@@ -1091,10 +1158,31 @@ const SCRIPT = [
 {t:'say', c:'xiwen', p:'stand', x:'（……可是不知道为什么，我后背有点凉。）'},
 {t:'nar', x:'邻桌，秦始皇不知道什么时候坐下了。'},
 {t:'nar', x:'她面前的餐盘，原封不动。她只是端着一杯水，看着我们这边，慢慢地笑。'},
+{t:'nar', x:'（验她。必须验她。现在。）'},
+{t:'choice', o:[
+  {x:'信她——她都跟我交心了', goto:'ch3_zv_trust'},
+  {x:'问她一件只有我们俩知道的旧事', goto:'ch3_zv_ask'},
+  {x:'什么都不问，看她怎么吃东西', goto:'ch3_zv_watch'},
+]},
+{t:'label', id:'ch3_zv_ask'},
 {t:'say', c:'xiwen', p:'sneak', x:'子子，我问你个事。就我们俩知道的——上次漫展，你借我那顶假发，是什么颜色的？'},
 {t:'say', c:'zizi', p:'smile', x:'银白色呀。那天你戴上它，全场都在拍你。'},
 {t:'say', c:'xiwen', p:'stand', x:'（答对了。外号叫得出，旧事答得上。）'},
 {t:'say', c:'xiwen', p:'stand', x:'（……全对。全对得，有点过分了。）'},
+{t:'jump', to:'ch3_zv_done'},
+{t:'label', id:'ch3_zv_watch'},
+{t:'nar', x:'有人给她端上一碗汤。她拿起勺子，先喝一口。又一口。再一口。'},
+{t:'nar', x:'整整三口，才开始动筷子。'},
+{t:'say', c:'xiwen', p:'stand', x:'（手册第 9 条：这里的人，吃饭先喝三口汤。）'},
+{t:'say', c:'xiwen', p:'caught', x:'（……她喝了。三口。一口不多，一口不少。）'},
+{t:'jump', to:'ch3_zv_done'},
+{t:'label', id:'ch3_zv_trust'},
+{t:'say', c:'xiwen', p:'stand', x:'（……算了。她都把秘密告诉我了。）'},
+{t:'say', c:'zizi', p:'smile', x:'对了，我知道一个地方，特别安全。没有窗户，谁都进不来——我带你去躲一躲？'},
+{t:'say', c:'xiwen', p:'caught', x:'（没有窗户的房间——手册第 2 条！）'},
+{t:'say', c:'xiwen', p:'stand', x:'不用了……我有点不舒服。'},
+{t:'say', c:'xiwen', p:'stand', x:'（后背的凉气，窜到脖子了。这个人，不能信。）'},
+{t:'label', id:'ch3_zv_done'},
 {t:'say', c:'zizi', p:'laugh', x:'你怎么啦？脸色这么难看。去洗把脸吧，洗手间在那边，我陪你去。'},
 {t:'bg', img:'zizi-mirror'},
 {t:'bgm', track:'tension'},
@@ -1106,8 +1194,31 @@ const SCRIPT = [
 {t:'say', c:'xiwen', p:'caught', x:'（倒影。她的倒影，永远慢半拍。）'},
 {t:'say', c:'xiwen', p:'stand', x:'（秦始皇那句「照镜子的时候不太对劲」……原来是这个意思。）'},
 {t:'say', c:'zizi', p:'smile', x:'吸蚊？你盯着镜子看什么呢？'},
+{t:'choice', o:[
+  {x:'再盯三秒，确认自己没看错', goto:'ch3_zm_stare'},
+  {x:'装作没看见，笑着说去洗手间', goto:'ch3_zm_calm'},
+  {x:'直接问她：你的倒影怎么回事', goto:'ch3_zm_ask'},
+]},
+{t:'label', id:'ch3_zm_calm'},
 {t:'say', c:'xiwen', p:'smug', x:'没什么。我先去个洗手间。'},
 {t:'nar', x:'手册第 6 条：答错了不要拆穿，笑着说去洗手间，然后不要再回去找他。'},
+{t:'jump', to:'ch3_zm_done'},
+{t:'label', id:'ch3_zm_stare'},
+{t:'nar', x:'我没动。我看着镜子。'},
+{t:'nar', x:'镜子里的子子，先我一步——转过头，对我笑了。'},
+{t:'nar', x:'而我身边的子子，还在低头洗手。'},
+{t:'say', c:'xiwen', p:'caught', x:'（倒影……自己动了。）'},
+{t:'say', c:'xiwen', p:'smug', x:'我、我去个洗手间。'},
+{t:'jump', to:'ch3_zm_done'},
+{t:'label', id:'ch3_zm_ask'},
+{t:'say', c:'xiwen', p:'stand', x:'子子。你的倒影，为什么比你慢？'},
+{t:'nar', x:'她的笑，僵住了。'},
+{t:'bgm', track:'none'},
+{t:'say', c:'zizi', p:'smile', x:'呵……呵呵……'},
+{t:'nar', x:'那个笑声的调子——是上课铃。'},
+{t:'nar', x:'洗手间的灯，闪了一下。我转身就跑。'},
+{t:'bgm', track:'tension'},
+{t:'label', id:'ch3_zm_done'},
 {t:'nar', x:'她没答错任何问题。她错的是——她根本不是人。'},
 {t:'nar', x:'我从洗手间的另一扇门，溜了。'},
 {t:'bg', img:'xiwen-broadcast-speaker'},
@@ -1130,7 +1241,29 @@ const SCRIPT = [
 {t:'say', c:'xiwen', p:'stand', x:'（哋哋？哋哋会说这种话？）'},
 {t:'say', c:'xiwen', p:'stand', x:'（真正的哋哋，见到我第一件事，要么护着我，要么跟我告状。）'},
 {t:'say', c:'xiwen', p:'caught', x:'（这个……太懂事了。懂事得，不是哋哋。）'},
-{t:'nar', x:'我屏住呼吸，一步一步退回黑暗里。'},
+{t:'choice', o:[
+  {x:'问他：你姐我最爱偷吃什么', goto:'ch3_fd_ask'},
+  {x:'冲他喊：哋哋，过来！', goto:'ch3_fd_call'},
+  {x:'一个字都不说，慢慢后退', goto:'ch3_fd_back'},
+]},
+{t:'label', id:'ch3_fd_ask'},
+{t:'say', c:'xiwen', p:'stand', x:'（小声）哋哋。你姐我，最爱偷吃什么？'},
+{t:'say', c:'fdidi', p:'stand', x:'……姐姐不偷吃。姐姐最听话了。姐姐会乖乖跟我进去的。'},
+{t:'say', c:'xiwen', p:'caught', x:'（错了。全错。真正的答案，是臭豆腐——手册第 10 条，我的王牌。）'},
+{t:'nar', x:'我屏住呼吸，一步一步退回黑暗里。他站在原地，歪着头，看着我退。'},
+{t:'jump', to:'ch3_fd_done'},
+{t:'label', id:'ch3_fd_call'},
+{t:'say', c:'xiwen', p:'stand', x:'哋哋！过来！到姐这儿来！'},
+{t:'nar', x:'他动了。一步。一步。走得很稳——先迈的，是右脚。'},
+{t:'say', c:'fdidi', p:'stand', x:'姐姐。我来了。你别动。我马上就到你身边了。'},
+{t:'say', c:'xiwen', p:'caught', x:'（不对。他走路的样子，不对。他说话的样子，也不对。）'},
+{t:'nar', x:'我转身退回黑暗里。身后，脚步声停了。他没有追——他在等我自己走进去。'},
+{t:'jump', to:'ch3_fd_done'},
+{t:'label', id:'ch3_fd_back'},
+{t:'nar', x:'我一个字都没说，一步一步，往后退。'},
+{t:'nar', x:'他歪着头，笑得越来越大。就是不追。'},
+{t:'nar', x:'（他在等。等我自己走进那扇门。）'},
+{t:'label', id:'ch3_fd_done'},
 {t:'nar', x:'情报到手：哋哋就关在广播室一带。而门口那个，是假货。'},
 {t:'jump', to:'ch3_merge'},
 {t:'label', id:'ch3_stay'},
@@ -1145,7 +1278,28 @@ const SCRIPT = [
 {t:'say', c:'xiwen', p:'caught', x:'里扣？！你先损我的？'},
 {t:'say', c:'likou', p:'laugh', x:'不然呢。见面先夸你的，那能是朋友？'},
 {t:'say', c:'song', p:'sad', x:'别、别看我……我就是来食堂找点吃的，我什么都不知道，我什么都没看见……'},
-{t:'say', c:'xiwen', p:'stand', x:'（抖成这样——假货可演不出这个。）'},
+{t:'nar', x:'（两个人。一个损得理直气壮，一个抖得理直气壮。能信吗？）'},
+{t:'choice', o:[
+  {x:'先验里扣——问他一件旧事', goto:'ch3_lk_ask'},
+  {x:'先看宋屙博——他抖得太真了', goto:'ch3_lk_song'},
+  {x:'两个一起验：让他们叫我的外号', goto:'ch3_lk_both'},
+]},
+{t:'label', id:'ch3_lk_ask'},
+{t:'say', c:'xiwen', p:'stand', x:'里扣，我问你。上次你在体育馆搬体操垫，砸着谁的脚了？'},
+{t:'say', c:'likou', p:'laugh', x:'我自己的！肿了三天！这事儿你能记一辈子是吧？'},
+{t:'say', c:'xiwen', p:'stand', x:'（答得上，还先损为敬。手册第 4 条、第 6 条，都对上了。）'},
+{t:'jump', to:'ch3_lk_done'},
+{t:'label', id:'ch3_lk_song'},
+{t:'say', c:'xiwen', p:'stand', x:'宋屙博，你抖什么？'},
+{t:'say', c:'song', p:'sad', x:'我、我要是假的……我演这个，图、图啥啊……我图啥啊我……'},
+{t:'say', c:'xiwen', p:'stand', x:'（……有道理。抖成这样，假货可演不出来。）'},
+{t:'jump', to:'ch3_lk_done'},
+{t:'label', id:'ch3_lk_both'},
+{t:'say', c:'xiwen', p:'stand', x:'你们俩，一起说——我的外号叫什么？'},
+{t:'say', c:'likou', p:'laugh', x:'蚊子。'},
+{t:'say', c:'song', p:'sad', x:'蚊、蚊子姐……'},
+{t:'say', c:'xiwen', p:'stand', x:'（手册第 5 条：能叫出外号的，才是真朋友。两个都对上了。）'},
+{t:'label', id:'ch3_lk_done'},
 {t:'say', c:'likou', p:'smile', x:'我观察这学校半宿了。储物柜，半夜有人敲。校车，司机数人头，永远多数一个。'},
 {t:'say', c:'likou', p:'smile', x:'还有，广播室那层楼，活人别想靠近。'},
 {t:'nar', x:'里扣把桌上两份吃的推过来：一份麻婆豆腐，一份汉堡。'},
@@ -1215,7 +1369,23 @@ const SCRIPT = [
 {t:'nar', x:'可是他的脚，往我们这边，挪了半步。'},
 {t:'say', c:'likou', p:'smile', x:'……行了。我懂了。'},
 {t:'say', c:'likou', p:'signature', x:'吸蚊，他在装。他只能装。他要是露了，第一个没的就是他。'},
-{t:'say', c:'xiwen', p:'stand', x:'（手册第 12 条。把问题推给对方选。）'},
+{t:'choice', o:[
+  {x:'先信一半——情报对得上，才算数', goto:'ch4_aj_half'},
+  {x:'不信。跟班的话，一个字都不能信', goto:'ch4_aj_no'},
+  {x:'信他。他是埋在阿给身边的内线', goto:'ch4_aj_yes'},
+]},
+{t:'label', id:'ch4_aj_yes'},
+{t:'say', c:'xiwen', p:'stand', x:'（手册第 12 条。把问题推给对方选——他嘴上选了留下，脚选了我们。）'},
+{t:'jump', to:'ch4_aj_done'},
+{t:'label', id:'ch4_aj_half'},
+{t:'say', c:'xiwen', p:'stand', x:'先信一半。他给的情报，对得上，才算数。'},
+{t:'say', c:'likou', p:'smile', x:'对。防人之心不可无。不过他刚才那半步——是真的。'},
+{t:'jump', to:'ch4_aj_done'},
+{t:'label', id:'ch4_aj_no'},
+{t:'say', c:'xiwen', p:'stand', x:'他天天跟在阿给屁股后面，他的话，我一个字都不敢信。'},
+{t:'say', c:'likou', p:'signature', x:'他要是假的，刚才那张纸条，就够咱们死三回了。他没卖咱们。这还不够？'},
+{t:'say', c:'xiwen', p:'stand', x:'（……也是。卖我们，比帮我们，容易得多。）'},
+{t:'label', id:'ch4_aj_done'},
 {t:'say', c:'xiwen', p:'stand', x:'（阿给，早就不是阿给了。而阿健，是埋在他身边的，我们的人。）'},
 {t:'say', c:'ajian', p:'bitter', x:'（临走，他用口型说了最后一句）'},
 {t:'say', c:'ajian', p:'bitter', x:'给哥最近……总打听广播室换班的事。你们小心。'},
@@ -1262,17 +1432,34 @@ const SCRIPT = [
 {t:'say', c:'likou', p:'smile', x:'手册那条，我看是假的。'},
 {t:'jump', to:'ch5_reveal'},
 {t:'label', id:'ch5_verify'},
-{t:'say', c:'xiwen', p:'stand', x:'心里话先放放。糖饼，我先问你个事。'},
-{t:'say', c:'xiwen', p:'smug', x:'昨天晚上，食堂的汤里飘着一只袜子，整个食堂都传遍了。你听说了吗？'},
+{t:'say', c:'xiwen', p:'stand', x:'心里话先放放。糖饼，我先验你一下。'},
 {t:'label', id:'ch5_reveal'},
 {t:'bg', img:'tangbing-too-proper'},
 {t:'bgm', track:'tension'},
+{t:'choice', o:[
+  {x:'编个离谱消息，诈他一下', goto:'ch5_tb_sock'},
+  {x:'什么都不问，数他一分钟眨几次眼', goto:'ch5_tb_blink'},
+  {x:'把一件小事往夸张了说，看他接不接梗', goto:'ch5_tb_joke'},
+]},
+{t:'label', id:'ch5_tb_sock'},
+{t:'say', c:'xiwen', p:'smug', x:'糖饼，昨天晚上，食堂的汤里飘着一只袜子，整个食堂都传遍了。你听说了吗？'},
 {t:'say', c:'tang', p:'smile', x:'听说了。很不卫生。食堂应该加强管理。'},
 {t:'say', c:'xiwen', p:'stand', x:'（就这？）'},
+{t:'say', c:'xiwen', p:'smug', x:'袜子汤那事，是我编的。'},
+{t:'say', c:'tang', p:'smile', x:'……哦。那你很幽默。'},
+{t:'jump', to:'ch5_tb_done'},
+{t:'label', id:'ch5_tb_joke'},
+{t:'say', c:'xiwen', p:'smug', x:'我跟你讲个大事。昨晚我一个翻身，把宿舍的床板——睡塌了。整张床，塌了！'},
+{t:'say', c:'tang', p:'smile', x:'是吗。那你应该向宿管报修。床板的质量，确实有问题。'},
+{t:'say', c:'xiwen', p:'stand', x:'（真正的糖饼，这会儿「魔了」已经喊了三遍了。）'},
+{t:'jump', to:'ch5_tb_done'},
+{t:'label', id:'ch5_tb_blink'},
+{t:'nar', x:'我盯着他。十秒。二十秒。三十秒。'},
+{t:'say', c:'tang', p:'smile', x:'你为什么一直看着我。是我脸上有什么东西吗。'},
+{t:'say', c:'xiwen', p:'stand', x:'（手册第 8 条。三十秒——他一次眼都没眨。）'},
+{t:'label', id:'ch5_tb_done'},
 {t:'say', c:'xiwen', p:'stand', x:'（一整晚了。他帮我们查系统，陪我们走了半个学校。）'},
 {t:'say', c:'xiwen', p:'stand', x:'（他没说过一句「神了」。也没说过一句「魔了」。）'},
-{t:'say', c:'xiwen', p:'smug', x:'糖饼。袜子汤那事，是我编的。'},
-{t:'say', c:'tang', p:'smile', x:'……哦。那你很幽默。'},
 {t:'say', c:'xiwen', p:'stand', x:'真正的糖饼，这时候早就「魔了」喊出声了。'},
 {t:'say', c:'xiwen', p:'stand', x:'你太正经了。正经得，不像他。'},
 {t:'nar', x:'糖饼脸上的笑容，一点一点，消失了。'},
@@ -1298,8 +1485,26 @@ const SCRIPT = [
 {t:'say', c:'gaowan', p:'smile', x:'里扣，你也喊嘛。你嗓门大，喊起来肯定好听。'},
 {t:'say', c:'likou', p:'lookback', x:'……我嗓子不舒服。'},
 {t:'say', c:'gaowan', p:'teary', x:'你每次都这样。你就不能……多看我一眼吗。'},
-{t:'say', c:'xiwen', p:'stand', x:'（她看里扣的眼神，是真的。）'},
-{t:'say', c:'xiwen', p:'stand', x:'（假货，也保留了爱吗……）'},
+{t:'nar', x:'（她看里扣的眼神，做不了假。可她这个人——我得有个判断。）'},
+{t:'choice', o:[
+  {x:'她肯定是真的——这么喜欢里扣，不可能是假的', goto:'ch5_gw_real'},
+  {x:'她是假的——但她对里扣的心，是真的', goto:'ch5_gw_fake'},
+  {x:'管她真假，离她远点就行', goto:'ch5_gw_far'},
+]},
+{t:'label', id:'ch5_gw_fake'},
+{t:'say', c:'xiwen', p:'stand', x:'（她起步的时候，先迈的右脚。口号，是秦始皇教的。）'},
+{t:'say', c:'xiwen', p:'stand', x:'（她是这里的人。可她看里扣的眼神——假货，也保留了爱吗……）'},
+{t:'jump', to:'ch5_gw_done'},
+{t:'label', id:'ch5_gw_real'},
+{t:'say', c:'likou', p:'lookback', x:'吸蚊。你没注意她走路？'},
+{t:'say', c:'likou', p:'signature', x:'先迈的右脚。口号，也是那位秦老师教的。她是这里的人——错不了。'},
+{t:'say', c:'xiwen', p:'stand', x:'（……是假的。可她看里扣的眼神，又是真的。这种事，也能同时是真的吗。）'},
+{t:'jump', to:'ch5_gw_done'},
+{t:'label', id:'ch5_gw_far'},
+{t:'say', c:'likou', p:'smile', x:'远点，是该远点。'},
+{t:'say', c:'likou', p:'signature', x:'不过你记住：她要是哪天发了疯，先咬谁，可不一定。她心里，只有里扣。'},
+{t:'say', c:'xiwen', p:'stand', x:'（一个不稳定的人。好的坏的，都不稳定。）'},
+{t:'label', id:'ch5_gw_done'},
 {t:'nar', x:'那天夜里，我们定下了计划：凌晨一点，空档十分钟，夜闯广播室。'},
 {t:'jump', to:'ch6'},
 
@@ -1373,16 +1578,49 @@ const SCRIPT = [
 {t:'nar', x:'楼梯间，一束手电光晃过来。'},
 {t:'say', c:'jiuge', p:'laugh', x:'哎哟我的妈，可算找着你们了。吸蚊你这头发，又跟被狗啃了似的。'},
 {t:'say', c:'xiwen', p:'stand', x:'九哥？先别动。验一下。'},
-{t:'say', c:'xiwen', p:'stand', x:'第一句先损我——过了。我小名叫什么？'},
-{t:'say', c:'jiuge', p:'smile', x:'蚊子。全校就你，夏天连蚊子都不咬，因为你比蚊子还能吸——吸臭豆腐的味儿。'},
+{t:'choice', o:[
+  {x:'直接上王牌：问她臭豆腐', goto:'ch7_jg1_trump'},
+  {x:'老规矩：先听她损我一句', goto:'ch7_jg1_roast'},
+  {x:'问小名', goto:'ch7_jg1_name'},
+]},
+{t:'label', id:'ch7_jg1_roast'},
+{t:'say', c:'xiwen', p:'stand', x:'流程第一项：损我一句。刚才那句「狗啃」——算你过了。'},
+{t:'say', c:'jiuge', p:'laugh', x:'那必须的。损你，我是专业的。'},
+{t:'jump', to:'ch7_jg1_done'},
+{t:'label', id:'ch7_jg1_name'},
+{t:'say', c:'xiwen', p:'stand', x:'我小名叫什么？'},
+{t:'say', c:'jiuge', p:'smile', x:'蚊子。全校独一份。'},
+{t:'say', c:'xiwen', p:'stand', x:'（手册第 5 条：能叫出外号的，是真朋友。过了。）'},
+{t:'jump', to:'ch7_jg1_done'},
+{t:'label', id:'ch7_jg1_trump'},
+{t:'say', c:'xiwen', p:'stand', x:'直接上王牌。我最爱偷吃什么？'},
+{t:'say', c:'jiuge', p:'smile', x:'臭豆腐。全校就你，夏天连蚊子都不咬，因为你比蚊子还能吸——吸臭豆腐的味儿。'},
 {t:'say', c:'xiwen', p:'caught', x:'（臭豆腐……她知道。是真的。）'},
+{t:'label', id:'ch7_jg1_done'},
 {t:'say', c:'jiuge', p:'signature', x:'验完了？验完走了。我刚才在器材柜那层，看见广播室的灯亮着。'},
 {t:'nar', x:'十分钟后，九哥又走散了。'},
 {t:'nar', x:'半小时后，她从食堂后门冒了出来。'},
 {t:'bg', img:'jiuge-verification-again-v2'},
 {t:'say', c:'jiuge', p:'sad', x:'……怎么又验我。'},
 {t:'say', c:'xiwen', p:'stand', x:'流程。流程还是要走的。'},
+{t:'choice', o:[
+  {x:'换个花样：让她背手册第 10 条', goto:'ch7_jg2_rule'},
+  {x:'看她先迈哪只脚', goto:'ch7_jg2_foot'},
+  {x:'还是老三样：损我一句', goto:'ch7_jg2_roast'},
+]},
+{t:'label', id:'ch7_jg2_roast'},
 {t:'say', c:'jiuge', p:'laugh', x:'行行行。蚊子，臭豆腐，损你——全套服务，满意了吧？'},
+{t:'jump', to:'ch7_jg2_done'},
+{t:'label', id:'ch7_jg2_rule'},
+{t:'say', c:'xiwen', p:'stand', x:'这次换个花样。背一下手册第 10 条。'},
+{t:'say', c:'jiuge', p:'laugh', x:'「只有真朋友知道你偷偷吃臭豆腐」——背完了。这条不就是为我写的吗？'},
+{t:'say', c:'xiwen', p:'stand', x:'（背得一字不差，还知道往自己脸上贴金。是她。）'},
+{t:'jump', to:'ch7_jg2_done'},
+{t:'label', id:'ch7_jg2_foot'},
+{t:'say', c:'xiwen', p:'stand', x:'你往前走两步。'},
+{t:'say', c:'jiuge', p:'signature', x:'（左脚先迈出去）看什么呢？验脚？新项目？'},
+{t:'say', c:'xiwen', p:'stand', x:'（左脚。这里的人，先迈右脚。她不是这里的人。过了。）'},
+{t:'label', id:'ch7_jg2_done'},
 {t:'nar', x:'每次都是真的。每次。'},
 {t:'bg', img:'qinshihuang-hallway-end'},
 {t:'bgm', track:'tension'},
@@ -1420,6 +1658,18 @@ const SCRIPT = [
 {t:'nar', x:'我转身就跑。她在后面追，彩球的穗子哗啦哗啦响。'},
 {t:'nar', x:'两条走廊。我慌不择路，撞开一扇器材柜的门，钻了进去——'},
 {t:'say', c:'jiuge', p:'signature', x:'嘘——是我。别出声。'},
+{t:'choice', o:[
+  {x:'不行，流程不能省——小声验', goto:'ch7_jg3_verify'},
+  {x:'先躲好，验人的事出去再说', goto:'ch7_jg3_hide'},
+]},
+{t:'label', id:'ch7_jg3_verify'},
+{t:'say', c:'xiwen', p:'stand', x:'（气声）小名。王牌。快。'},
+{t:'say', c:'jiuge', p:'signature', x:'（气声）蚊子。臭豆腐。这都什么时候了，你还验！'},
+{t:'say', c:'xiwen', p:'stand', x:'（是她。放心了。）'},
+{t:'jump', to:'ch7_jg3_done'},
+{t:'label', id:'ch7_jg3_hide'},
+{t:'say', c:'jiuge', p:'signature', x:'你居然没验我？……我有点感动，又有点不习惯。'},
+{t:'label', id:'ch7_jg3_done'},
 {t:'say', c:'jiuge', p:'signature', x:'我在这柜子里躲了半宿，听了个满耳。那个秦始皇，每天凌晨一点，一个人去广播室「上课」。'},
 {t:'say', c:'jiuge', p:'smile', x:'窗户，就那十分钟。'},
 {t:'label', id:'ch7_merge'},
@@ -1606,7 +1856,7 @@ const SCRIPT = [
 {t:'nar', x:'同学们排着队，齐刷刷地拱手：陛下圣明——'},
 {t:'nar', x:'远在颠倒世界的秦始皇，欣慰地点了点头。'},
 {t:'nar', x:'渗透，成功了。'},
-{t:'end', id:'hidden', title:'隐藏结局《渗透成功》', portrait:'xiwen-smug.png', x:'世界恢复了，但吸蚊被同化过头了。\n回到主世界，她开始在学校推行中文早操和拱手礼。\n秦始皇的事业，后继有人。'},
+{t:'end', id:'hidden', title:'隐藏结局《渗透成功》', portrait:'xiwen-smug.webp', x:'世界恢复了，但吸蚊被同化过头了。\n回到主世界，她开始在学校推行中文早操和拱手礼。\n秦始皇的事业，后继有人。'},
 ];
 </script>
 </body>
